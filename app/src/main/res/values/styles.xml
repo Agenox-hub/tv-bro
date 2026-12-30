@@ -3,6 +3,11 @@
 
     <style name="AppTheme" parent="@style/Theme.TVBro" />
 
+    <!-- The browser activity until it is created (MainActivity takes AppTheme then); values-v31 has its own -->
+    <style name="Theme.TVBro.Splash" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/splash_window</item>
+    </style>
+
     <!-- The built-in player in a picture-in-picture window (PictureInPictureActivity): black around the video -->
     <style name="Theme.TVBro.PictureInPicture" parent="AppTheme">
         <item name="android:windowBackground">@android:color/black</item>

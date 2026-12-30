@@ -13,9 +13,10 @@ android {
     namespace = "com.phlox.tvwebbrowser"
 
     defaultConfig {
-        applicationId = "com.phlox.tvwebbrowser"
-        versionCode = 89
-        versionName = "3.2.1"
+        // the namespace (the package of the code) stays the one of TV Bro, which eases merging its changes
+        applicationId = "com.agenox.rastaclaus"
+        versionCode = 1
+        versionName = "1.0.0"
     }
 
     signingConfigs {
@@ -60,7 +61,8 @@ android {
         create("generic") {
             dimension = "appstore"
             isDefault = true
-            buildConfigField("Boolean", "BUILT_IN_AUTO_UPDATE", "true")
+            // the updater of TV Bro downloads the APKs of TV Bro: never on in this fork
+            buildConfigField("Boolean", "BUILT_IN_AUTO_UPDATE", "false")
             pictureInPicture(true)
         }
         create("google") {

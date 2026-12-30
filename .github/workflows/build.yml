@@ -1,0 +1,99 @@
+# Builds the APKs and keeps them as artifacts of the run. It never publishes a release: there is no step for it and
+# the token of the run can only read the repository.
+name: Build APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: 'Web engine'
+        required: true
+        default: 'webview'
+        type: choice
+        options:
+          - webview
+          - gecko
+          - both
+  push:
+    branches:
+      - master
+      - 'claude/**'
+    paths-ignore:
+      - '**.md'
+      - 'metadata/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ENGINE: ${{ inputs.engine || 'webview' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Unit tests
+        run: ./gradlew :app:testGenericGeckoExcludedDebugUnitTest
+
+      # With the secrets of the key: a signed release. Without them: a debug APK, which installs too, but is a separate
+      # app (".dev") and is signed with another key in each run, so it has to be uninstalled before the next one
+      - name: Prepare the signing key
+        id: key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "path=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
+            echo "type=Release" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No KEYSTORE_BASE64 secret: building a debug APK"
+            echo "type=Debug" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        env:
+          TYPE: ${{ steps.key.outputs.type }}
+          KEYSTORE_FILE: ${{ steps.key.outputs.path }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_FILE" ]; then export KEYSTORE_PATH="$KEYSTORE_FILE"; fi
+          if [ "$ENGINE" != gecko ]; then ./gradlew "assembleGenericGeckoExcluded$TYPE"; fi
+          if [ "$ENGINE" != webview ]; then ./gradlew "assembleGenericGeckoIncluded$TYPE" -PenableAbiSplits; fi
+
+      - name: Collect the APKs
+        run: |
+          mkdir -p dist
+          find app/build/outputs/apk -name '*.apk' | while read -r apk; do
+            name="$(basename "$apk")"
+            name="${name/app-generic-/RastaClaus-Chrome-}"
+            name="${name/geckoExcluded/webview}"
+            cp "$apk" "dist/${name/geckoIncluded/gecko}"
+          done
+          ls -l dist
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: RastaClaus-Chrome-${{ github.run_number }}
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 14

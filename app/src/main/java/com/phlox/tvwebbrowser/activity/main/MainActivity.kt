@@ -190,6 +190,8 @@ class MainActivity : AppCompatActivity(), BrowserShell.Host {
     override val activity: AppCompatActivity get() = this
 
     public override fun onCreate(savedInstanceState: Bundle?) {
+        //the splash picture was the window of the start (Theme.TVBro.Splash)
+        setTheme(R.style.AppTheme)
         super.onCreate(savedInstanceState)
 
         //the kids profile is of the TV interface only

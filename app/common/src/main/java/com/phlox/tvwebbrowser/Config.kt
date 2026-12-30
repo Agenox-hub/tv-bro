@@ -378,8 +378,8 @@ class Config(val prefs: SharedPreferences, private val credentialsPrefs: SharedP
             prefs.edit().apply { if (value == null) remove(BAR_LAYOUT_KEY) else putString(BAR_LAYOUT_KEY, value) }.apply()
         }
 
-    var theme = object : ObservableValue<Theme>(Theme.SYSTEM) {
-        override var value: Theme = Theme.entries[prefs.getInt(THEME_KEY, 0)]
+    var theme = object : ObservableValue<Theme>(Theme.BLACK) {
+        override var value: Theme = Theme.entries[prefs.getInt(THEME_KEY, Theme.BLACK.ordinal)]
             set(value) {
                 prefs.edit().putInt(THEME_KEY, value.ordinal).apply()
                 field = value

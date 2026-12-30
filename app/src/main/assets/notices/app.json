@@ -1,5 +1,14 @@
 [
   {
+    "id": "tvbro",
+    "name": "TV Bro",
+    "license": "BSD 3-Clause License",
+    "licenseFile": "bsd-3-tvbro.txt",
+    "copyright": "Copyright (c) 2017-2026, Fedir Tsapana",
+    "url": "https://github.com/truefedex/tv-bro",
+    "note": "This app is a modified version of TV Bro. It is not made, endorsed or supported by the TV Bro project."
+  },
+  {
     "id": "androidx",
     "name": "AndroidX",
     "license": "Apache License 2.0",
