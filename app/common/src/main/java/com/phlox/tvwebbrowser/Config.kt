@@ -37,6 +37,8 @@ class Config(val prefs: SharedPreferences, private val credentialsPrefs: SharedP
         const val HOME_URL_ALIAS = "about:home"
         const val KEEP_SCREEN_ON_KEY = "keep_screen_on"
         const val MATCH_FRAME_RATE_KEY = "match_frame_rate"
+        const val AUTO_FULLSCREEN_VIDEO_KEY = "auto_fullscreen_video"
+        const val VIDEO_SOUND_KEY = "video_sound"
         const val VIDEO_PICTURE_KEY = "video_picture"
         const val PAGE_VIDEO_HINT_KEY = "page_video_hint"
         const val ASK_BEFORE_DOWNLOAD_KEY = "ask_before_download"
@@ -304,6 +306,20 @@ class Config(val prefs: SharedPreferences, private val credentialsPrefs: SharedP
         get() = prefs.getBoolean(MATCH_FRAME_RATE_KEY, false)
         set(value) {
             prefs.edit().putBoolean(MATCH_FRAME_RATE_KEY, value).apply()
+        }
+
+    /** Videos the user starts go fullscreen by themselves (media_start.js) */
+    var autoFullscreenVideo: Boolean
+        get() = prefs.getBoolean(AUTO_FULLSCREEN_VIDEO_KEY, true)
+        set(value) {
+            prefs.edit().putBoolean(AUTO_FULLSCREEN_VIDEO_KEY, value).apply()
+        }
+
+    /** Videos the user starts, and those in fullscreen, play with sound where the site mutes them (media_start.js) */
+    var videoSound: Boolean
+        get() = prefs.getBoolean(VIDEO_SOUND_KEY, true)
+        set(value) {
+            prefs.edit().putBoolean(VIDEO_SOUND_KEY, value).apply()
         }
 
     /** How the built-in player fits the picture into the screen (the code of `VideoPicture`) */

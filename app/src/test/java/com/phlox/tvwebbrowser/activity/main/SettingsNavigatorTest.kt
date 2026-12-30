@@ -106,6 +106,8 @@ class SettingsNavigatorTest {
             return true
         }
         override var pageVideoHint = false
+        override var autoFullscreenVideo = true
+        override var videoSound = true
         override var askBeforeDownload = true
         override var defaultPlayer = FullscreenPlayer.BUILT_IN
         override var interfaceMode = Config.InterfaceMode.AUTO
@@ -518,6 +520,10 @@ class SettingsNavigatorTest {
         assertFalse(row<Row.Toggle>(Key.VIDEO_HINT).checked)
         navigator.toggle(Key.VIDEO_HINT)
         assertTrue(store.pageVideoHint)
+        navigator.toggle(Key.AUTO_FULLSCREEN)
+        navigator.toggle(Key.VIDEO_SOUND)
+        assertFalse(store.autoFullscreenVideo)
+        assertFalse(store.videoSound)
         assertTrue(row<Row.Toggle>(Key.VIDEO_HINT).checked)
         navigator(tvUi = false).show(Category.SITES)
         assertFalse(Key.VIDEO_HINT in keys())

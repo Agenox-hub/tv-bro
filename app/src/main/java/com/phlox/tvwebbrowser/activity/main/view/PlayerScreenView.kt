@@ -208,16 +208,17 @@ class PlayerScreenView @JvmOverloads constructor(
      * Plays [video] from [startPosition] seconds; [pageMedia]: it is the video the page plays (Up gives it back
      * to the page from where the player is); [auto]: the rules opened it, so it goes back to the page if it does
      * not start. [title]: of the tab, [site]: its host, for the seek bar; [page]: the address its place is kept for
-     * (null: it is not)
+     * (null: it is not); [muted]: the user muted it in the page
      */
     fun show(video: PageVideo, startPosition: Double = 0.0, pageMedia: Boolean = false, auto: Boolean = false,
-             title: String? = null, site: String? = null, page: String? = null) {
+             title: String? = null, site: String? = null, page: String? = null, muted: Boolean = false) {
         showScreen(video, pageMedia, title, site)
         showPageUnder(true)
         resume.open(page)
         resumedFrom = null
         matchFrameRate = AppContext.provideConfig().matchFrameRate
         player.open(video, callback.cookies(video.url), startPosition, ownFrameRate = matchFrameRate)
+        if (muted) player.muted = true
         start.open(watch = auto)
         scheduleStartCheck()
         bindPlayer()
@@ -531,6 +532,12 @@ class PlayerScreenView @JvmOverloads constructor(
         tracks(R.drawable.ic_audio_track, R.string.player_audio, C.TRACK_TYPE_AUDIO, PlayerTracks.audioTracks(state.tracks, parameters, texts))
         tracks(R.drawable.ic_subtitles, R.string.player_subtitles, C.TRACK_TYPE_TEXT,
             PlayerTracks.subtitles(state.tracks, parameters, texts))
+        val muted = player.muted
+        choice(R.drawable.ic_audio_track, context.getString(R.string.player_sound),
+            context.getString(if (muted) R.string.player_sound_off else R.string.player_sound_on),
+            listOf(context.getString(R.string.player_sound_on) to !muted, context.getString(R.string.player_sound_off) to muted)) {
+            player.muted = it == 1
+        }
         val speed = player.speed
         choice(R.drawable.ic_speed, context.getString(R.string.player_speed), PlayerTracks.speedLabel(speed),
             PlayerTracks.SPEEDS.map { PlayerTracks.speedLabel(it) to (it == speed) }) { player.setSpeed(PlayerTracks.SPEEDS[it]) }

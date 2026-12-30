@@ -58,7 +58,7 @@ class SettingsNavigator(
         SEARCH_ENGINE, SEARCH_URL, SEARCH_SUGGESTIONS, SEARCH_SUGGEST_URL, HOME_PAGE, HOME_PAGE_URL, HOME_PAGE_LINKS, HOME_PAGE_BOOKMARKS_FOLDER,
         HOME_SHORTCUT_1_NAME, HOME_SHORTCUT_1_URL, HOME_SHORTCUT_2_NAME, HOME_SHORTCUT_2_URL,
         CHANNEL_BOOKMARKS, CHANNEL_BOOKMARKS_SOURCE, CHANNEL_TABS, CHANNEL_DOWNLOADS,
-        SITE_VIEW, USER_AGENT, USER_AGENT_STRING, AUTOPLAY, AD_BLOCK, TRACKING_PROTECTION, FILTER_LIST, REGIONAL_LIST, CUSTOM_LIST, UPDATE_LISTS, VIDEO_PLAYER, VIDEO_HINT,
+        SITE_VIEW, USER_AGENT, USER_AGENT_STRING, AUTOPLAY, AUTO_FULLSCREEN, VIDEO_SOUND, AD_BLOCK, TRACKING_PROTECTION, FILTER_LIST, REGIONAL_LIST, CUSTOM_LIST, UPDATE_LISTS, VIDEO_PLAYER, VIDEO_HINT,
         INTERFACE, THEME, DARKENING, BAR_FOCUS, BAR_LAYOUT, KEEP_SCREEN_ON, MATCH_FRAME_RATE,
         CURSOR_POINTER, CURSOR_SPEED, CURSOR_ACCELERATION, JOYSTICK, MOUSE_RIGHT_BUTTON, SHORTCUT,
         CLEAR_DATA, ENGINE_DEBUG, HISTORY_RETENTION, ASK_BEFORE_DOWNLOAD, DOWNLOAD_FOLDER, PROXY, PROXY_TYPE, PROXY_HOST, PROXY_PORT, PROXY_USERNAME, PROXY_PASSWORD, DNS, DNS_URL,
@@ -198,6 +198,10 @@ class SettingsNavigator(
         var defaultPlayer: FullscreenPlayer
         /** A hint about a found video that starts to play in the page (TV only) */
         var pageVideoHint: Boolean
+        /** Videos the user starts go fullscreen by themselves */
+        var autoFullscreenVideo: Boolean
+        /** Videos the user starts play with sound */
+        var videoSound: Boolean
 
         var interfaceMode: Config.InterfaceMode
         var theme: Config.Theme
@@ -683,6 +687,8 @@ class SettingsNavigator(
             Key.CHANNEL_DOWNLOADS -> store.channelDownloads = !store.channelDownloads
             Key.AD_BLOCK -> store.adBlockEnabled = !store.adBlockEnabled
             Key.TRACKING_PROTECTION -> store.trackingProtection = !store.trackingProtection
+            Key.AUTO_FULLSCREEN -> store.autoFullscreenVideo = !store.autoFullscreenVideo
+            Key.VIDEO_SOUND -> store.videoSound = !store.videoSound
             Key.VIDEO_HINT -> store.pageVideoHint = !store.pageVideoHint
             Key.ASK_BEFORE_DOWNLOAD -> store.askBeforeDownload = !store.askBeforeDownload
             Key.DARKENING -> store.darkening = !store.darkening
@@ -1182,6 +1188,10 @@ class SettingsNavigator(
         //the built-in player and its hint are on TV only
         if (tvUi) {
             sections += Section(string(R.string.settings_group_videos), listOf(
+                Row.Toggle(Key.AUTO_FULLSCREEN, string(R.string.settings_auto_fullscreen),
+                    string(R.string.settings_auto_fullscreen_summary), store.autoFullscreenVideo),
+                Row.Toggle(Key.VIDEO_SOUND, string(R.string.settings_video_sound),
+                    string(R.string.settings_video_sound_summary), store.videoSound),
                 //the segments are short: the summary tells what the chosen one is
                 Row.Choice(Key.VIDEO_PLAYER, string(R.string.settings_video_player),
                     string(R.string.settings_video_player_summary) + "\n" +

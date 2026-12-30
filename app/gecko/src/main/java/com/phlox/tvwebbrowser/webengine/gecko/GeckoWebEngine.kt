@@ -830,6 +830,10 @@ class GeckoWebEngine(val tab: BrowserTab): WebEngine, VirtualCursorSupport, Site
         mediaSessionDelegate.mediaSession?.play()
     }
 
+    override fun unmutePlayback() {
+        sendToFrame(MediaCommand.UNMUTE.js)
+    }
+
     override fun stopPlayback() {
         if (sendToFrame(MediaCommand.STOP.js)) return
         mediaSessionDelegate.mediaSession?.stop()

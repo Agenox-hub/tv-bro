@@ -375,6 +375,16 @@
     <string name="player_repeat_on">On</string>
     <string name="player_repeat_off">Off</string>
     <!-- how the built-in player fits the picture into the screen (a row of the video settings and its options); the video from its start; a toast with the time a video goes on from -->
+    <!-- videos the user starts (Settings, Sites); after the key cap OK on the seek bar of a silent video; the sound in the video settings of the built-in player -->
+    <string name="settings_auto_fullscreen">Fullscreen by itself</string>
+    <string name="settings_auto_fullscreen_summary">A video you start goes fullscreen. Not ads or videos that start by themselves. Back leaves fullscreen</string>
+    <string name="settings_video_sound">Videos with sound</string>
+    <string name="settings_video_sound_summary">A video you start plays with sound where the site mutes it, at the volume of the TV. If you mute it, it stays muted</string>
+    <string name="video_osd_sound">Turn the sound on</string>
+    <string name="player_sound">Sound</string>
+    <string name="player_sound_on">On</string>
+    <string name="player_sound_off">Muted</string>
+    <string name="key_ok" translatable="false">OK</string>
     <string name="player_picture">Picture</string>
     <string name="player_picture_fit">Fit</string>
     <string name="player_picture_fill">Fill</string>

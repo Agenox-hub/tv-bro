@@ -3,11 +3,14 @@ package com.phlox.tvwebbrowser.webengine.webview
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import android.view.KeyEvent
+import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.phlox.tvwebbrowser.AppContext
 import com.phlox.tvwebbrowser.webengine.HlsPlaylists
 import com.phlox.tvwebbrowser.webengine.MediaFrames
 import com.phlox.tvwebbrowser.webengine.MediaReports
@@ -33,12 +36,16 @@ import org.json.JSONObject
  * main frame only, after the page loads, and report no state.
  */
 internal class WebViewMediaControls(private val webView: WebView, private val cookies: CookieManager,
+                                    /** The view of the page in fullscreen, null while there is none */
+                                    private val fullscreenView: () -> View?,
                                     private val onStateChanged: (MediaState?) -> Unit,
                                     private val onVideosChanged: (List<PageVideo>) -> Unit,
                                     private val onMediaVideoChanged: (PageVideoMatch) -> Unit) {
     private val frames = MediaFrames<JavaScriptReplyProxy>()
     /** What the media of each frame plays, for [mediaVideo] */
     private val sources = HashMap<JavaScriptReplyProxy, MediaSource>()
+    /** What each frame knows of the settings of videos the user starts */
+    private val told = HashMap<JavaScriptReplyProxy, String>()
     private var mediaVideo = PageVideoMatch.NONE
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     /** The playlists of streams the addresses leave unclear */
@@ -69,6 +76,11 @@ internal class WebViewMediaControls(private val webView: WebView, private val co
             Log.w(TAG, "Bad media state: $data")
             return
         }
+        tellSettings(frame)
+        if (MediaReports.isGestureRequest(json)) {
+            giveGesture()
+            return
+        }
         if (json.has("videos")) {
             onVideosChanged(videos.onFrameVideos(frame, PageVideoReports.parse(json)))
             playlists.read(videos.unclearStreams())
@@ -80,6 +92,29 @@ internal class WebViewMediaControls(private val webView: WebView, private val co
         if (source == null) sources.remove(frame) else sources[frame] = source
         updateState()
         updateMediaVideo()
+    }
+
+    private fun tellSettings(frame: JavaScriptReplyProxy) {
+        val config = AppContext.provideConfig()
+        val settings = MediaCommand.auto(config.autoFullscreenVideo, config.videoSound)
+        if (told[frame] == settings) return
+        told[frame] = settings
+        frame.postMessage(settings)
+    }
+
+    /**
+     * The video the user started comes after an ad or a long load (or OK asks for its sound): Chromium lets the page
+     * go fullscreen, and give a video that started without a gesture its sound, only right after a key press, so it gets one that does nothing (the script keeps it from the page). Only the page shown
+     * that has the focus: not under the bar, a panel or a screen.
+     */
+    private fun giveGesture() {
+        //WebView takes the keys of a page in fullscreen in the view it gives for it
+        val view = fullscreenView() ?: webView
+        if (!view.isShown || !view.hasFocus() || !view.hasWindowFocus()) return
+        for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            val now = SystemClock.uptimeMillis()
+            view.dispatchKeyEvent(KeyEvent(now, now, action, KeyEvent.KEYCODE_BREAK, 0))
+        }
     }
 
     /** The video of the page the media the keys control plays ([PageVideoMatch]) */
@@ -119,6 +154,7 @@ internal class WebViewMediaControls(private val webView: WebView, private val co
     fun onPageStarted() {
         frames.clear()
         sources.clear()
+        told.clear()
         updateState()
         videos.clear()
         playlists.clear()
@@ -141,7 +177,7 @@ internal class WebViewMediaControls(private val webView: WebView, private val co
 
         /** The shared scripts first: webview_media.js starts them */
         private fun script(context: Context): String = script
-            ?: listOf("page_videos.js", "media_controls.js", "webview_media.js").joinToString("\n") { name ->
+            ?: listOf("page_videos.js", "media_start.js", "media_controls.js", "webview_media.js").joinToString("\n") { name ->
                 context.assets.open(name).bufferedReader().use { it.readText() }
             }.also { script = it }
     }

@@ -129,7 +129,9 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
      * page too (ads go through an address of the site itself)
      */
     private var scriptNavigation = false
-    private val mediaControls = WebViewMediaControls(this, WebViewProfiles.cookieManager(profile), { callback.onMediaStateChanged(it) },
+    /** The view of the page in fullscreen */
+    private var fullscreenView: View? = null
+    private val mediaControls = WebViewMediaControls(this, WebViewProfiles.cookieManager(profile), { fullscreenView }, { callback.onMediaStateChanged(it) },
         { callback.onPageVideosChanged(it) }, { callback.onMediaVideoChanged(it) })
     private val elementHiding = WebViewElementHiding(this) { requestPageUrl ?: currentOriginalUrl }
 
@@ -310,11 +312,13 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
             }
 
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                fullscreenView = view
                 this@WebViewEx.callback.onShowCustomView(view)
                 fullscreenViewCallback = callback
             }
 
             override fun onHideCustomView() {
+                fullscreenView = null
                 callback.onHideCustomView()
                 fullscreenViewCallback?.onCustomViewHidden()
             }

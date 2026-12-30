@@ -467,9 +467,10 @@ class TvShell(private val host: BrowserShell.Host) : BrowserShell, ActionBar.Cal
         }
         //one video at a time: it ends the picture-in-picture window
         PictureInPicturePlayback.end()
+        val muted = pageMedia && media?.mutedByUser == true
         coverPageWithPlayer()
         val state = controller.currentTabState.value
-        vb.vPlayerScreen.show(video, startPosition, pageMedia, auto, title = state.title, site = state.host, page = watchedPage())
+        vb.vPlayerScreen.show(video, startPosition, pageMedia, auto, title = state.title, site = state.host, page = watchedPage(), muted = muted)
     }
 
     /** The page whose videos go on where they were left off: not in the incognito mode, not of the kids profile */
@@ -871,6 +872,10 @@ class TvShell(private val host: BrowserShell.Host) : BrowserShell, ActionBar.Cal
 
         override fun seekBy(delta: Double) {
             engine?.mediaPlayback?.seekBy(delta)
+        }
+
+        override fun unmute() {
+            engine?.mediaPlayback?.unmutePlayback()
         }
 
         override fun renderOsd(osd: VideoModeController.Osd?) = vb.vVideoOsd.render(osd)

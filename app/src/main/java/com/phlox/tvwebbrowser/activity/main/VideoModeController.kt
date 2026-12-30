@@ -28,6 +28,8 @@ class VideoModeController(private val host: Host) {
         fun togglePlayback()
         fun seekTo(position: Double)
         fun seekBy(delta: Double)
+        /** OK while the media offers its sound ([MediaState.soundOffered]) */
+        fun unmute() {}
         /** Shows the seek bar, or hides it when null */
         fun renderOsd(osd: Osd?)
         /** [active] changed: the keys go to the video (true) or to the cursor */
@@ -47,7 +49,9 @@ class VideoModeController(private val host: Host) {
                    /** What Down does, drawn after its key cap ("Built-in player", "Video settings") */
                    val hint: String? = null,
                    /** What Up does, drawn before the hint of Down ("Cursor") */
-                   val upHint: String? = null)
+                   val upHint: String? = null,
+                   /** OK turns the sound on (it plays or pauses the video once there is sound) */
+                   val soundOffered: Boolean = false)
 
     private val handler = Handler(Looper.getMainLooper())
     private var fullscreen = false
@@ -123,6 +127,10 @@ class VideoModeController(private val host: Host) {
     private var seekShownUntil = 0L
     /** Until when the seek bar shows while the video plays */
     private var osdUntil = 0L
+    /** OK asked for the sound: if the site does not give it, the next OK pauses the video again */
+    private var soundTaken = false
+    private val soundOffered: Boolean
+        get() = media?.let { it.playing && it.soundOffered } == true && !soundTaken
     /** Keys whose down event went to the video: their up events do too */
     private val swallowedKeys = HashSet<Int>()
 
@@ -144,6 +152,8 @@ class VideoModeController(private val host: Host) {
             //played or paused by OK, by a media key or by the page
             showOsd()
         }
+        if (media?.soundOffered != true) soundTaken = false
+        if (isActive && soundOffered && old?.soundOffered != true) showOsd(HINT_SHOWN_MS)
         val target = seekTarget
         if (target != null && !seekHeld && media != null && abs(media.position - target) < SEEK_REACHED_TOLERANCE) {
             //the page reached the seek: the bar follows its position again once no press may follow
@@ -172,7 +182,12 @@ class VideoModeController(private val host: Host) {
                 swallowedKeys.add(keyCode)
                 if (event.repeatCount == 0) {
                     endSeek(apply = true)
-                    host.togglePlayback()
+                    if (soundOffered) {
+                        host.unmute()
+                        soundTaken = true
+                    } else {
+                        host.togglePlayback()
+                    }
                     showOsd()
                 }
             }
@@ -327,7 +342,7 @@ class VideoModeController(private val host: Host) {
             host.renderOsd(null)
             return
         }
-        host.renderOsd(Osd(media, target, target?.let { it - seekOrigin }, hint, upHint))
+        host.renderOsd(Osd(media, target, target?.let { it - seekOrigin }, hint, upHint, soundOffered))
         //the next change: the end of the seek shown or of the bar while it plays
         val next = listOf(seekShownUntil, osdUntil).filter { it > now }.minOrNull() ?: return
         handler.postDelayed(updateRunnable, next - now)

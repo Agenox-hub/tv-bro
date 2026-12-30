@@ -5,6 +5,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import com.phlox.tvwebbrowser.AppContext
+import com.phlox.tvwebbrowser.webengine.MediaCommand
 import com.phlox.tvwebbrowser.webengine.MediaReports
 import com.phlox.tvwebbrowser.webengine.PageZoom
 import com.phlox.tvwebbrowser.webengine.PageVideoReports
@@ -30,6 +32,7 @@ class AppContentScriptPortDelegate(val port: WebExtension.Port, val webEngine: G
             Log.w(TAG, "Bad message: $message")
             return
         }
+        tellSettings(port)
         when {
             json.has("hidingStyles") || json.has("genericHiding") -> answerHiding(json, port)
             json.has("pageZoomRequest") -> {
@@ -46,6 +49,17 @@ class AppContentScriptPortDelegate(val port: WebExtension.Port, val webEngine: G
             MediaReports.isReport(json) -> webEngine.onFrameMedia(port, MediaReports.parse(json, SystemClock.elapsedRealtime()),
                 MediaReports.source(json))
         }
+    }
+
+    /** What the frame knows of the settings of videos the user starts (media_start.js) */
+    private var told: String? = null
+
+    private fun tellSettings(port: WebExtension.Port) {
+        val config = AppContext.provideConfig()
+        val settings = MediaCommand.auto(config.autoFullscreenVideo, config.videoSound)
+        if (told == settings) return
+        told = settings
+        port.postMessage(JSONObject().put("command", settings))
     }
 
     /**

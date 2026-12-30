@@ -149,6 +149,33 @@ action each). While a seek goes, the bubble over the thumb tells where it goes a
             android:visibility="gone"
             tools:visibility="visible">
 
+            <!-- the video plays without sound: OK turns it on -->
+            <LinearLayout
+                android:id="@+id/llSoundHint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/video_osd_hint_gap"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/Widget.TVBro.KeyCap"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/ds_key_cap_height"
+                    android:importantForAccessibility="no"
+                    android:text="@string/key_ok" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/video_osd_hint_key_gap"
+                    android:textSize="@dimen/video_osd_hint_text"
+                    android:textColor="?attr/tbColorDsInk"
+                    android:singleLine="true"
+                    android:text="@string/video_osd_sound" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/llUpHint"
                 android:layout_width="wrap_content"

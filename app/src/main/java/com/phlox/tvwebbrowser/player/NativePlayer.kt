@@ -148,6 +148,7 @@ class NativePlayer(context: Context) {
         when (command) {
             MediaCommand.TOGGLE -> togglePlayback()
             MediaCommand.PLAY -> play()
+            MediaCommand.UNMUTE -> muted = false
             MediaCommand.STOP, MediaCommand.PAUSE -> pause()
             MediaCommand.REWIND -> seekBy(-VideoModeController.STEP)
             MediaCommand.FAST_FORWARD -> seekBy(VideoModeController.STEP)
@@ -191,6 +192,13 @@ class NativePlayer(context: Context) {
     fun setSpeed(speed: Float) {
         player?.setPlaybackSpeed(speed)
     }
+
+    /** Without sound (the volume of the TV stays as it is) */
+    var muted: Boolean
+        get() = player?.volume == 0f
+        set(value) {
+            player?.volume = if (value) 0f else 1f
+        }
 
     /** The video starts again from the beginning when it ends; off for each video [open]ed */
     var looping: Boolean

@@ -94,6 +94,16 @@ class MediaFramesTest {
     }
 
     @Test
+    fun theReportsTellWhoMutedTheMedia() {
+        val state = MediaReports.parse(JSONObject(
+            """{"media":true,"playing":true,"muted":true,"soundOffered":true,"mutedByUser":false}"""), 0)!!
+        assertTrue(state.soundOffered)
+        assertFalse(state.mutedByUser)
+        assertTrue(MediaReports.isGestureRequest(JSONObject("""{"gesture":true}""")))
+        assertEquals("auto:10", MediaCommand.auto(fullscreen = true, sound = false))
+    }
+
+    @Test
     fun theReportsTellLiveProtectedMediaAndWhatItPlays() {
         val state = MediaReports.parse(JSONObject("""{"media":true,"playing":true,"fullscreen":true,"position":7,
             |"duration":null,"rate":1,"live":true,"drm":true,"source":"blob:https://a.com/1"}""".trimMargin()), 0)!!

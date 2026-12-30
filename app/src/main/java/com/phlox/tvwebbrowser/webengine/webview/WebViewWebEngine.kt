@@ -332,6 +332,10 @@ class WebViewWebEngine(val tab: BrowserTab) : WebEngine, VirtualCursorSupport, S
         webView?.mediaCommand(MediaCommand.PLAY)
     }
 
+    override fun unmutePlayback() {
+        webView?.mediaCommand(MediaCommand.UNMUTE)
+    }
+
     override fun find(text: String) {
         if (text.isEmpty()) {
             clearFind()

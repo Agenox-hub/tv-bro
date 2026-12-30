@@ -139,19 +139,32 @@ function tvBroWatchMedia(send, frames) {
 
     // a command, or a command and its number of seconds: 'seekTo:42.5', 'seekBy:-10'
     function command(command) {
+        var parts = String(command).split(':');
+        if (parts[0] == 'auto') {
+            start.configure(parts[1] || '');
+            return;
+        }
         var m = target();
         if (!m) return;
-        var parts = String(command).split(':');
         var seconds = parseFloat(parts[1]);
         switch (parts[0]) {
             case 'toggle':
-                if (m.paused || m.ended) play(m); else m.pause();
+                if (m.paused || m.ended) {
+                    start.onCommand();
+                    play(m);
+                } else {
+                    m.pause();
+                }
                 break;
             case 'play':
+                if (m.paused) start.onCommand();
                 play(m);
                 break;
             case 'pause':
                 m.pause();
+                break;
+            case 'unmute':
+                start.unmute(m);
                 break;
             case 'stop':
                 m.pause();
@@ -171,6 +184,16 @@ function tvBroWatchMedia(send, frames) {
                 break;
         }
     }
+
+    // the fullscreen and the sound of the videos the user starts (media_start.js)
+    var start = tvBroMediaStart({
+        isFullscreen: isFullscreen,
+        inFullscreen: function(m) {
+            return parentFullscreen || !!fullscreenOf(m) || !!(document.fullscreenElement || document.webkitFullscreenElement);
+        },
+        askGesture: function() { if (send) send(JSON.stringify({gesture: true})); },
+        changed: function() { if (send) report(); }
+    });
 
     function post(state) {
         if (state == lastState) return;
@@ -197,6 +220,9 @@ function tvBroWatchMedia(send, frames) {
             rate: isPlaying(m) && m.readyState > 2 ? m.playbackRate : 0,
             // no sound: previews and ads mostly play muted
             muted: m.muted || m.volume === 0,
+            // it plays in fullscreen without sound though the user wants it; the user muted it
+            soundOffered: start.soundOffered(m),
+            mutedByUser: start.mutedByUser(m),
             // what it plays: its address, or a stream of the page (Media Source Extensions)
             src: /^https?:/i.test(m.currentSrc) ? m.currentSrc : null,
             mse: /^blob:/i.test(m.currentSrc),
@@ -223,6 +249,7 @@ function tvBroWatchMedia(send, frames) {
     function onMediaEvent(e) {
         var t = e.target;
         if (!t || (t.tagName != 'VIDEO' && t.tagName != 'AUDIO')) return;
+        start.onMediaEvent(t, e.type);
         if (e.type == 'play') lastPlayed = t;
         if (e.type == 'encrypted' && encrypted) encrypted.add(t);
         if (e.type == 'timeupdate') reportTime(); else report();
@@ -267,6 +294,7 @@ function tvBroWatchMedia(send, frames) {
     window.addEventListener('resize', report, true);
 
     function listen(w) {
+        start.listen(w);
         MEDIA_EVENTS.forEach(function(type) { w.addEventListener(type, onMediaEvent, true); });
         ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(type) {
             w.addEventListener(type, onFullscreenChange, true);

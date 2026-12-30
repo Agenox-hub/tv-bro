@@ -11,7 +11,7 @@ val webExtensionDir: File = file("src/main/assets/extensions/generic")
  * The scripts of every frame shared with the WebView engine (the media of the frame, its videos, element hiding,
  * the zoom of the page)
  */
-val sharedScripts: List<File> = listOf("media_controls.js", "page_videos.js", "element_hiding.js", "page_zoom.js").map {
+val sharedScripts: List<File> = listOf("media_start.js", "media_controls.js", "page_videos.js", "element_hiding.js", "page_zoom.js").map {
     rootProject.file("app/src/main/assets/$it")
 }
 

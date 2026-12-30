@@ -41,9 +41,11 @@ class MediaFrames<F : Any> {
 
 /** The commands of media_controls.js (see tvBroWatchMedia) */
 enum class MediaCommand(val js: String) {
-    TOGGLE("toggle"), PLAY("play"), PAUSE("pause"), STOP("stop"), REWIND("rewind"), FAST_FORWARD("forward");
+    TOGGLE("toggle"), PLAY("play"), PAUSE("pause"), STOP("stop"), REWIND("rewind"), FAST_FORWARD("forward"), UNMUTE("unmute");
 
     companion object {
+        /** What the frames do with the videos the user starts (media_start.js), sent when it differs from what they know */
+        fun auto(fullscreen: Boolean, sound: Boolean) = "auto:${if (fullscreen) 1 else 0}${if (sound) 1 else 0}"
         fun seekTo(position: Double) = "seekTo:$position"
         fun seekBy(delta: Double) = "seekBy:$delta"
     }
@@ -65,9 +67,14 @@ object MediaReports {
             at = now,
             live = json.optBoolean("live"),
             drm = json.optBoolean("drm"),
+            soundOffered = json.optBoolean("soundOffered"),
+            mutedByUser = json.optBoolean("mutedByUser"),
             source = if (json.isNull("source")) null else json.optString("source").ifEmpty { null },
         )
     }
+
+    /** A frame asks for a key press (Pause): pages may go fullscreen only right after one */
+    fun isGestureRequest(json: JSONObject): Boolean = json.optBoolean("gesture")
 
     /** Whether the [json] message of a frame is a media report (the frame also reports its videos) */
     fun isReport(json: JSONObject): Boolean = json.has("media")

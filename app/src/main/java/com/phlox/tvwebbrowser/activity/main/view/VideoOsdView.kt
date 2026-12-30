@@ -77,7 +77,8 @@ class VideoOsdView @JvmOverloads constructor(context: Context, attrs: AttributeS
         val osd = osd ?: return
         val media = osd.media
         val duration = media.duration
-        vb.llHint.isVisible = osd.hint != null || osd.upHint != null
+        vb.llHint.isVisible = osd.hint != null || osd.upHint != null || osd.soundOffered
+        vb.llSoundHint.isVisible = osd.soundOffered
         vb.llUpHint.isVisible = osd.upHint != null
         vb.tvUpHint.text = osd.upHint
         vb.llDownHint.isVisible = osd.hint != null

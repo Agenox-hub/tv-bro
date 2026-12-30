@@ -419,6 +419,15 @@
     <string name="player_repeat_on">Activado</string>
     <string name="player_repeat_off">Desactivado</string>
     <!-- how the built-in player fits the picture into the screen (a row of the video settings and its options); the video from its start; a toast with the time a video goes on from -->
+    <!-- videos the user starts (Settings, Sites); after the key cap OK on the seek bar of a silent video; the sound in the video settings of the built-in player -->
+    <string name="settings_auto_fullscreen">Pantalla completa automática</string>
+    <string name="settings_auto_fullscreen_summary">El vídeo que inicias pasa a pantalla completa. No los anuncios ni los vídeos que empiezan solos. Con Atrás sales</string>
+    <string name="settings_video_sound">Vídeos con sonido</string>
+    <string name="settings_video_sound_summary">El vídeo que inicias suena aunque el sitio lo silencie, con el volumen del televisor. Si lo silencias tú, sigue en silencio</string>
+    <string name="video_osd_sound">Activar el sonido</string>
+    <string name="player_sound">Sonido</string>
+    <string name="player_sound_on">Activado</string>
+    <string name="player_sound_off">Silenciado</string>
     <string name="player_picture">Imagen</string>
     <string name="player_picture_fit">Ajustar</string>
     <string name="player_picture_fill">Llenar</string>

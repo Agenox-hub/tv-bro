@@ -25,6 +25,7 @@ class VideoModeControllerTest {
         override fun togglePlayback() { calls += "toggle" }
         override fun seekTo(position: Double) { calls += "seekTo $position" }
         override fun seekBy(delta: Double) { calls += "seekBy $delta" }
+        override fun unmute() { calls += "unmute" }
         override fun renderOsd(osd: VideoModeController.Osd?) { this@VideoModeControllerTest.osd = osd }
     })
 
@@ -71,6 +72,21 @@ class VideoModeControllerTest {
     fun okPlaysAndPauses() {
         enter()
         assertTrue(press(KeyEvent.KEYCODE_DPAD_CENTER))
+        assertEquals("toggle", calls.last())
+    }
+
+    @Test
+    fun okTurnsTheSoundOnWhereTheVideoOffersItOnce() {
+        enter()
+        idle(6000)
+        assertNull(osd)
+        video.setMedia(media().copy(soundOffered = true))
+        assertTrue(osd!!.soundOffered)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("unmute", calls.last())
+        //a site that stays silent: OK pauses again
+        assertFalse(osd!!.soundOffered)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals("toggle", calls.last())
     }
 

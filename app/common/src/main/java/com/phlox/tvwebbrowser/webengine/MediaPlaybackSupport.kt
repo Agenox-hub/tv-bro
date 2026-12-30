@@ -17,6 +17,8 @@ interface MediaPlaybackSupport {
     fun pausePlayback()
     /** Plays the media (the built-in player gives it back) */
     fun resumePlayback()
+    /** Gives the media its sound back ([MediaState.soundOffered]) */
+    fun unmutePlayback() {}
 }
 
 data class MediaState(
@@ -30,6 +32,10 @@ data class MediaState(
     val rate: Double = 1.0,
     /** It plays without sound (muted, or at volume 0) */
     val muted: Boolean = false,
+    /** It plays in fullscreen without sound though the user wants videos with sound: the remote offers it */
+    val soundOffered: Boolean = false,
+    /** The user muted it in the page */
+    val mutedByUser: Boolean = false,
     /** When [position] was reported, in [android.os.SystemClock.elapsedRealtime] milliseconds */
     val at: Long,
     /** A live stream: it has no end (and no [duration]) */
