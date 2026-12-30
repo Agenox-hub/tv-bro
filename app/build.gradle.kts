@@ -15,8 +15,8 @@ android {
     defaultConfig {
         // the namespace (the package of the code) stays the one of TV Bro, which eases merging its changes
         applicationId = "com.agenox.rastaclaus"
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
 
     signingConfigs {

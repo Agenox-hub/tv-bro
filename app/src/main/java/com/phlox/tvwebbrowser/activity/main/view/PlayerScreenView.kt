@@ -20,6 +20,7 @@ import androidx.media3.common.PlaybackException
 import com.phlox.tvwebbrowser.activity.main.defaultCaption
 import com.phlox.tvwebbrowser.AppContext
 import com.phlox.tvwebbrowser.R
+import com.phlox.tvwebbrowser.TVBro
 import com.phlox.tvwebbrowser.profile.ProfilePolicy
 import com.phlox.tvwebbrowser.browser.StreamDownloads
 import com.phlox.tvwebbrowser.activity.main.PageVideoRowText
@@ -34,8 +35,11 @@ import com.phlox.tvwebbrowser.player.NativePlayer
 import com.phlox.tvwebbrowser.player.PictureInPicturePlayback
 import com.phlox.tvwebbrowser.player.PictureInPictureSupport
 import com.phlox.tvwebbrowser.player.PlaybackFailure
+import com.phlox.tvwebbrowser.player.PlaybackResume
 import com.phlox.tvwebbrowser.player.PlayerStart
 import com.phlox.tvwebbrowser.player.PlayerTracks
+import com.phlox.tvwebbrowser.player.VideoPicture
+import com.phlox.tvwebbrowser.player.WatchPositions
 import com.phlox.tvwebbrowser.utils.ExternalVideoPlayer
 import com.phlox.tvwebbrowser.webengine.MediaCommand
 import com.phlox.tvwebbrowser.webengine.PageVideo
@@ -61,7 +65,9 @@ import kotlinx.coroutines.launch
  * error card ([PlaybackFailure]), which offers the player of the site (the way back to the page for another video)
  * and another app. Where the device has picture-in-picture ([PictureInPictureSupport]), the panel and the PiP key of
  * remotes hand the playing video to a picture-in-picture window over the browser ([enterPictureInPicture],
- * [PictureInPicturePlayback]), and it comes back here when the window is expanded ([adopt]).
+ * [PictureInPicturePlayback]), and it comes back here when the window is expanded ([adopt]). A video opened at its
+ * start goes on where it was left off ([PlaybackResume]; the panel starts it over), and the panel tells how the picture
+ * fits the screen ([VideoPicture], kept for the next videos).
  */
 class PlayerScreenView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
@@ -88,6 +94,8 @@ class PlayerScreenView @JvmOverloads constructor(
         fun onClosed(exit: Exit, position: Double?)
         /** The first frame of a video [show] opened is on the screen (not of one that fails before it) */
         fun onFirstFrame()
+        /** The video goes on from [position], where it was left off */
+        fun onResumed(position: Double)
         /** Starts the picture-in-picture window of the player handed to [PictureInPicturePlayback] */
         fun openPictureInPicture()
         /** Which player the site of the page chose for its fullscreen videos; null for a page without a site */
@@ -148,6 +156,9 @@ class PlayerScreenView @JvmOverloads constructor(
     /** Whether a video the rules opened starts in time */
     private val start = PlayerStart(SystemClock::elapsedRealtime)
     private val startCheck = Runnable { checkStart() }
+    private val resume = PlaybackResume({ TVBro.container.watchPositions }, SystemClock::elapsedRealtime)
+    /** Where the video goes on from, told once it shows */
+    private var resumedFrom: Double? = null
 
     val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -196,12 +207,15 @@ class PlayerScreenView @JvmOverloads constructor(
     /**
      * Plays [video] from [startPosition] seconds; [pageMedia]: it is the video the page plays (Up gives it back
      * to the page from where the player is); [auto]: the rules opened it, so it goes back to the page if it does
-     * not start. [title]: of the tab, [site]: its host, for the seek bar
+     * not start. [title]: of the tab, [site]: its host, for the seek bar; [page]: the address its place is kept for
+     * (null: it is not)
      */
     fun show(video: PageVideo, startPosition: Double = 0.0, pageMedia: Boolean = false, auto: Boolean = false,
-             title: String? = null, site: String? = null) {
+             title: String? = null, site: String? = null, page: String? = null) {
         showScreen(video, pageMedia, title, site)
         showPageUnder(true)
+        resume.open(page)
+        resumedFrom = null
         matchFrameRate = AppContext.provideConfig().matchFrameRate
         player.open(video, callback.cookies(video.url), startPosition, ownFrameRate = matchFrameRate)
         start.open(watch = auto)
@@ -210,7 +224,8 @@ class PlayerScreenView @JvmOverloads constructor(
     }
 
     /** Shows [player], a video that plays already (back from the picture-in-picture window), without the intro */
-    fun adopt(player: NativePlayer, pageMedia: Boolean = false, title: String? = null, site: String? = null) {
+    fun adopt(player: NativePlayer, pageMedia: Boolean = false, title: String? = null, site: String? = null,
+              page: String? = null) {
         val video = player.state.value?.video
         if (video == null) {
             player.release()
@@ -220,6 +235,8 @@ class PlayerScreenView @JvmOverloads constructor(
         this.player.release()
         this.player = player
         showScreen(video, pageMedia, title, site)
+        resume.open(page, resume = false)
+        resumedFrom = null
         //it shows its frame at once: no page under it meanwhile
         showPageUnder(false)
         start.stop()
@@ -255,6 +272,7 @@ class PlayerScreenView @JvmOverloads constructor(
         visibility = VISIBLE
         //a new surface, without the frames of the video before
         vb.vPlayer.isVisible = true
+        applyPicture()
         backCallback.isEnabled = true
         this.pageMedia = pageMedia
         this.title = title?.takeIf { it.isNotBlank() } ?: ExternalVideoPlayer.title(video)
@@ -309,6 +327,7 @@ class PlayerScreenView @JvmOverloads constructor(
         if (!isOpen || player.state.value == null || !pictureInPictureAvailable) return
         val playing = player
         vb.vPanel.close()
+        resume.close()
         stateJob?.cancel()
         stateJob = null
         keys.setFullscreen(false)
@@ -333,6 +352,7 @@ class PlayerScreenView @JvmOverloads constructor(
         //where the page goes on with its video (the state is gone with the player)
         val position = if (pageMedia) player.state.value?.media?.positionAt(SystemClock.elapsedRealtime()) else null
         vb.vPanel.close()
+        resume.close()
         hideError()
         start.stop()
         removeCallbacks(startCheck)
@@ -358,6 +378,10 @@ class PlayerScreenView @JvmOverloads constructor(
         vb.vPlayer.isVisible = false
     }
 
+    private fun applyPicture() {
+        vb.vPlayer.resizeMode = VideoPicture.of(AppContext.provideConfig().videoPicture).resizeMode
+    }
+
     private fun hideError() {
         if (!vb.flError.isVisible) return
         vb.flError.isVisible = false
@@ -370,6 +394,7 @@ class PlayerScreenView @JvmOverloads constructor(
      */
     fun onPause() {
         player.pause()
+        resume.save()
         frameRates.pause()
         start.stop()
         removeCallbacks(startCheck)
@@ -387,9 +412,18 @@ class PlayerScreenView @JvmOverloads constructor(
             close(Exit.FAILED)
             return
         }
-        if (state.firstFrame && pageUnder) {
-            showPageUnder(false)
-            callback.onFirstFrame()
+        if (state.error == null) {
+            resume.onMedia(state.media)?.let {
+                player.seekTo(it)
+                resumedFrom = it
+            }
+        }
+        if (state.firstFrame) {
+            val from = resumedFrom
+            resumedFrom = null
+            //one toast: where it goes on tells more than the intro
+            if (from != null) callback.onResumed(from) else if (pageUnder) callback.onFirstFrame()
+            if (pageUnder) showPageUnder(false)
         }
         if (state.videoHeight != captionHeight) {
             captionHeight = state.videoHeight
@@ -427,7 +461,12 @@ class PlayerScreenView @JvmOverloads constructor(
     /** The media keys of the remote, while the player is open; @return true if the player took it */
     fun mediaCommand(command: MediaCommand): Boolean {
         if (!isOpen) return false
-        player.mediaCommand(command)
+        //as Left and Right: the presses add up and the seek bar tells where they go (not over the panel or the error)
+        if (command == MediaCommand.REWIND || command == MediaCommand.FAST_FORWARD) {
+            if (!keys.seekStep(command == MediaCommand.FAST_FORWARD)) player.mediaCommand(command)
+        } else {
+            player.mediaCommand(command)
+        }
         return true
     }
 
@@ -495,12 +534,25 @@ class PlayerScreenView @JvmOverloads constructor(
         val speed = player.speed
         choice(R.drawable.ic_speed, context.getString(R.string.player_speed), PlayerTracks.speedLabel(speed),
             PlayerTracks.SPEEDS.map { PlayerTracks.speedLabel(it) to (it == speed) }) { player.setSpeed(PlayerTracks.SPEEDS[it]) }
+        val picture = VideoPicture.of(AppContext.provideConfig().videoPicture)
+        choice(R.drawable.ic_picture_fit, context.getString(R.string.player_picture), context.getString(picture.title),
+            VideoPicture.entries.map { context.getString(it.title) to (it == picture) }) {
+            AppContext.provideConfig().videoPicture = VideoPicture.entries[it].code
+            applyPicture()
+        }
         //a live stream has no end to start again from
         if (state.media.duration != null) {
             val looping = player.looping
             val labels = listOf(context.getString(R.string.player_repeat_off), context.getString(R.string.player_repeat_on))
             choice(R.drawable.ic_repeat, context.getString(R.string.player_repeat), labels[if (looping) 1 else 0],
                 listOf(labels[0] to !looping, labels[1] to looping)) { player.looping = it == 1 }
+        }
+        if (state.media.duration != null && state.media.position >= WatchPositions.MIN_POSITION) {
+            rows += PlayerPanelView.Row(R.drawable.ic_replay, context.getString(R.string.player_start_over)) {
+                vb.vPanel.close()
+                player.seekTo(0.0)
+                player.play()
+            }
         }
         if (pictureInPictureAvailable) {
             rows += PlayerPanelView.Row(R.drawable.ic_picture_in_picture, context.getString(R.string.player_picture_in_picture)) {

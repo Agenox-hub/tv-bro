@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Backups (Android 11 and older) carry everything but the secrets of Config (the login of the proxy) -->
+<!-- Backups (Android 11 and older) carry everything but the secrets of Config and where videos were left off (the login of the proxy) -->
 <full-backup-content>
     <exclude domain="sharedpref" path="credentials.xml" />
     <exclude domain="sharedpref" path="profile_lock.xml" />
+    <exclude domain="sharedpref" path="watch_positions.xml" />
 </full-backup-content>

@@ -89,6 +89,56 @@ class VideoModeControllerTest {
     }
 
     @Test
+    fun pressesThatFollowEachOtherAddUpInTheBar() {
+        enter()
+        repeat(3) {
+            press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            //the built-in player tells at once that it is there
+            video.setMedia(media(position = 110.0 + it * 10))
+            idle(300)
+        }
+        assertEquals("seekTo 130.0", calls.last())
+        assertEquals(30.0, osd!!.seekDelta!!, 0.001)
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals(20.0, osd!!.seekDelta!!, 0.001)
+        //a press later starts to count again, from where the video is
+        idle(VideoModeController.SEEK_CHAIN_MS + 1000)
+        video.setMedia(media(position = 122.0))
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals("seekTo 112.0", calls.last())
+        assertEquals(-10.0, osd!!.seekDelta!!, 0.001)
+    }
+
+    @Test
+    fun aHeldKeyAddsToThePressesBeforeIt() {
+        enter()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        val downTime = SystemClock.uptimeMillis()
+        video.dispatchKeyEvent(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, 0, downTime))
+        video.dispatchKeyEvent(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, 1, downTime, downTime + 1500))
+        assertEquals(20.0 + VideoModeController.heldDistance(1.5), osd!!.seekDelta!!, 0.001)
+    }
+
+    @Test
+    fun withoutADurationThePressesAddUpButEachIsSentOnce() {
+        enter(media(position = 0.0, duration = null))
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals(listOf("seekBy 10.0", "seekBy 10.0"), calls.takeLast(2))
+        assertEquals(20.0, osd!!.seekDelta!!, 0.001)
+    }
+
+    @Test
+    fun theFastForwardKeyIsAPress() {
+        assertFalse(video.seekStep(forward = true))
+        enter()
+        assertTrue(video.seekStep(forward = true))
+        assertTrue(video.seekStep(forward = true))
+        assertEquals("seekTo 120.0", calls.last())
+        assertEquals(20.0, osd!!.seekDelta!!, 0.001)
+    }
+
+    @Test
     fun aSeekStaysInsideTheVideo() {
         enter(media(position = 3.0))
         press(KeyEvent.KEYCODE_DPAD_LEFT)

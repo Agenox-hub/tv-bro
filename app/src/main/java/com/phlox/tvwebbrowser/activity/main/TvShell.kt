@@ -82,6 +82,7 @@ import com.phlox.tvwebbrowser.webengine.MediaCommand
 import com.phlox.tvwebbrowser.activity.main.view.PlayerScreenView
 import com.phlox.tvwebbrowser.activity.main.view.PlayerPanelView
 import com.phlox.tvwebbrowser.player.PictureInPicturePlayback
+import com.phlox.tvwebbrowser.player.PlaybackResume
 import com.phlox.tvwebbrowser.webengine.DownloadRequest
 import com.phlox.tvwebbrowser.webengine.pageVideosSupport
 import com.phlox.tvwebbrowser.webengine.PageVideo
@@ -468,7 +469,37 @@ class TvShell(private val host: BrowserShell.Host) : BrowserShell, ActionBar.Cal
         PictureInPicturePlayback.end()
         coverPageWithPlayer()
         val state = controller.currentTabState.value
-        vb.vPlayerScreen.show(video, startPosition, pageMedia, auto, title = state.title, site = state.host)
+        vb.vPlayerScreen.show(video, startPosition, pageMedia, auto, title = state.title, site = state.host, page = watchedPage())
+    }
+
+    /** The page whose videos go on where they were left off: not in the incognito mode, not of the kids profile */
+    private fun watchedPage(): String? = controller.currentTabState.value.url.takeIf {
+        it.startsWith("http") && !AppContext.provideConfig().incognitoMode && !AppContext.kidsProfile
+    }
+
+    /** The video the page plays in fullscreen in its own player goes on where it was left off too */
+    private val pageResume = PlaybackResume({ TVBro.container.watchPositions }, SystemClock::elapsedRealtime)
+    /** The built-in player gave the video back to the page, from where it was */
+    private var pageTookVideoBack = false
+
+    private fun updatePageResume() {
+        val media = media
+        if (!fullscreen || media?.fullscreen != true || playerChoice.playerOpen || !videoMode.enabled) {
+            pageResume.close()
+            return
+        }
+        if (!pageResume.isOpen) {
+            pageResume.open(watchedPage(), resume = !pageTookVideoBack, delay = PlaybackResume.PAGE_DELAY_MS)
+        }
+        pageResume.onMedia(media)?.let {
+            currentEngine?.mediaPlayback?.seekTo(it)
+            tellResumed(it)
+        }
+    }
+
+    private fun tellResumed(position: Double) {
+        NotificationView.show(vb.rlRoot, R.drawable.ic_play_circle,
+            activity.getString(R.string.player_resumed, DateUtils.formatElapsedTime(position.toLong())), top = true)
     }
 
     /** The bar closes and the page pauses its media before the player shows */
@@ -478,6 +509,7 @@ class TvShell(private val host: BrowserShell.Host) : BrowserShell, ActionBar.Cal
         //the keys and the seek bar are the player's: before the pause, which would show the bar of the page
         videoMode.suspended = true
         playerChoice.playerOpen = true
+        updatePageResume()
         currentEngine?.mediaPlayback?.pausePlayback()
     }
 
@@ -486,7 +518,8 @@ class TvShell(private val host: BrowserShell.Host) : BrowserShell, ActionBar.Cal
         coverPageWithPlayer()
         val video = player.state.value?.video
         val state = controller.currentTabState.value
-        vb.vPlayerScreen.adopt(player, pageMedia = video != null && isPageMedia(video), title = state.title, site = state.host)
+        vb.vPlayerScreen.adopt(player, pageMedia = video != null && isPageMedia(video), title = state.title, site = state.host,
+            page = watchedPage())
         return true
     }
 
@@ -513,6 +546,7 @@ class TvShell(private val host: BrowserShell.Host) : BrowserShell, ActionBar.Cal
                 PlayerScreenView.Exit.SITE_PLAYER, PlayerScreenView.Exit.FAILED -> {
                     position?.let { media?.seekTo(it) }
                     media?.resumePlayback()
+                    pageTookVideoBack = true
                     //the page keeps its videos: the rules do not take them again
                     playerChoice.keepPagePlayer()
                     if (exit == PlayerScreenView.Exit.FAILED) {
@@ -543,6 +577,8 @@ class TvShell(private val host: BrowserShell.Host) : BrowserShell, ActionBar.Cal
             NotificationView.show(vb.rlRoot, R.drawable.ic_play_circle, activity.getString(R.string.player_opened), top = true)
         }
 
+        override fun onResumed(position: Double) = tellResumed(position)
+
         override fun openPictureInPicture() = PictureInPictureActivity.start(activity)
 
         override fun sitePlayer(): PlayerScreenView.SitePlayer? {
@@ -557,7 +593,12 @@ class TvShell(private val host: BrowserShell.Host) : BrowserShell, ActionBar.Cal
         }
     }
 
-    override fun onMediaCommand(command: MediaCommand): Boolean = vb.vPlayerScreen.mediaCommand(command)
+    override fun onMediaCommand(command: MediaCommand): Boolean = vb.vPlayerScreen.mediaCommand(command) || when (command) {
+        //the seek bar tells where the presses of the page's video in fullscreen go, and they add up
+        MediaCommand.REWIND -> videoMode.seekStep(forward = false)
+        MediaCommand.FAST_FORWARD -> videoMode.seekStep(forward = true)
+        else -> false
+    }
 
     /** The Downloads button of the bar */
     private fun showDownloads() {
@@ -799,6 +840,8 @@ class TvShell(private val host: BrowserShell.Host) : BrowserShell, ActionBar.Cal
         if (fullscreen) applyPlayer(controller.playerOf(controller.currentTabState.value.host))
         videoMode.setFullscreen(fullscreen)
         playerChoice.setFullscreen(fullscreen)
+        if (!fullscreen) pageTookVideoBack = false
+        updatePageResume()
         updatePageCovered()
     }
 
@@ -892,6 +935,7 @@ class TvShell(private val host: BrowserShell.Host) : BrowserShell, ActionBar.Cal
         this.media = media
         videoMode.setMedia(media)
         playerChoice.setMedia(media)
+        updatePageResume()
         //a protected video takes Down away
         updateDownHint()
         pageVideoHint.setMedia(media)
@@ -1362,6 +1406,7 @@ class TvShell(private val host: BrowserShell.Host) : BrowserShell, ActionBar.Cal
             }
             override fun onPause(owner: LifecycleOwner) {
                 vb.vPlayerScreen.onPause()
+                pageResume.save()
                 pageVideoHint.setBlocked(true)
             }
             override fun onResume(owner: LifecycleOwner) {

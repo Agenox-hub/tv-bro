@@ -13,7 +13,7 @@ import kotlin.math.min
 /**
  * The video mode of the TV: while the page shows a video in fullscreen, the remote controls the video instead
  * of the cursor, which is hidden. Left and right seek (a press by [STEP] seconds at once; held, faster and
- * faster, to where the key goes up), OK plays and pauses, Up (and Down, unless the host takes it) gives the
+ * faster, to where the key goes up; presses that follow each other add up, and the bar shows the sum), OK plays and pauses, Up (and Down, unless the host takes it) gives the
  * cursor back for the controls of the page. Back with the cursor ([backCallback]) hides it again; Back in the
  * video mode leaves fullscreen (the fullscreen callback of the activity, below [backCallback]). The seek bar
  * ([Osd]) shows on seeks, on play and pause and while the video is paused, and for a while when the video mode
@@ -41,7 +41,7 @@ class VideoModeController(private val host: Host) {
 
     /**
      * What the seek bar shows: the media, and while a seek goes on, where it goes ([seekTarget],
-     * [seekDelta] from where it started), in seconds.
+     * [seekDelta] from where the first of the presses that add up started), in seconds.
      */
     data class Osd(val media: MediaState, val seekTarget: Double? = null, val seekDelta: Double? = null,
                    /** What Down does, drawn after its key cap ("Built-in player", "Video settings") */
@@ -112,6 +112,10 @@ class VideoModeController(private val host: Host) {
     // already, whether the key is held
     private var seekKey = 0
     private var seekStart = 0.0
+    /** Where the first of the presses that add up started */
+    private var seekOrigin = 0.0
+    /** Until when the next press adds up, also after the page reached the seek */
+    private var seekChainUntil = 0L
     private var seekTarget: Double? = null
     private var seekSent = 0.0
     private var seekHeld = false
@@ -142,8 +146,8 @@ class VideoModeController(private val host: Host) {
         }
         val target = seekTarget
         if (target != null && !seekHeld && media != null && abs(media.position - target) < SEEK_REACHED_TOLERANCE) {
-            //the page reached the seek: the bar follows its position again
-            seekShownUntil = 0
+            //the page reached the seek: the bar follows its position again once no press may follow
+            seekShownUntil = min(seekShownUntil, seekChainUntil)
         }
         update()
     }
@@ -194,20 +198,41 @@ class VideoModeController(private val host: Host) {
         val now = SystemClock.elapsedRealtime()
         if (event.repeatCount == 0 || event.keyCode != seekKey) {
             //a new press: the other direction ends the one held
-            endSeek(apply = true)
+            step(media, sign, now)
             seekKey = event.keyCode
-            seekStart = currentPosition(media, now)
-            seekHeld = false
-            val target = inside(media, seekStart + sign * STEP)
-            seekTarget = target
-            seekSent = seekStart
-            send(media, target)
         } else {
             seekHeld = true
             val heldSeconds = (event.eventTime - event.downTime) / 1000.0
             seekTarget = inside(media, seekStart + sign * (STEP + heldDistance(heldSeconds)))
         }
+        showSeek(now)
+    }
+
+    /** The rewind and fast forward keys: a press of [STEP] seconds; @return false if they do not go to the video */
+    fun seekStep(forward: Boolean): Boolean {
+        val media = media
+        if (!isActive || media == null) return false
+        val now = SystemClock.elapsedRealtime()
+        step(media, if (forward) 1 else -1, now)
+        showSeek(now)
+        return true
+    }
+
+    /** A press: the presses that follow while the seek shows go on from its target */
+    private fun step(media: MediaState, sign: Int, now: Long) {
+        endSeek(apply = true)
+        val follows = seekTarget != null && now < seekShownUntil
+        seekStart = currentPosition(media, now)
+        if (!follows) seekOrigin = seekStart
+        val target = inside(media, seekStart + sign * STEP)
+        seekTarget = target
+        seekSent = seekStart
+        send(media, target)
+    }
+
+    private fun showSeek(now: Long) {
         seekShownUntil = now + SEEK_SHOWN_MS
+        seekChainUntil = now + SEEK_CHAIN_MS
         showOsd()
     }
 
@@ -241,7 +266,9 @@ class VideoModeController(private val host: Host) {
         val media = media
         if (seekHeld && apply && target != null && media != null) {
             send(media, target)
-            seekShownUntil = SystemClock.elapsedRealtime() + SEEK_SHOWN_MS
+            val now = SystemClock.elapsedRealtime()
+            seekShownUntil = now + SEEK_SHOWN_MS
+            seekChainUntil = now + SEEK_CHAIN_MS
         }
         seekHeld = false
         seekKey = 0
@@ -300,7 +327,7 @@ class VideoModeController(private val host: Host) {
             host.renderOsd(null)
             return
         }
-        host.renderOsd(Osd(media, target, target?.let { it - seekStart }, hint, upHint))
+        host.renderOsd(Osd(media, target, target?.let { it - seekOrigin }, hint, upHint))
         //the next change: the end of the seek shown or of the bar while it plays
         val next = listOf(seekShownUntil, osdUntil).filter { it > now }.minOrNull() ?: return
         handler.postDelayed(updateRunnable, next - now)
@@ -313,6 +340,8 @@ class VideoModeController(private val host: Host) {
         /** The seek bar with a new hint, as when the video goes fullscreen with a stream the built-in player can play */
         const val HINT_SHOWN_MS = 5000L
         private const val SEEK_SHOWN_MS = 2000L
+        /** Presses within this time of each other add up, however fast the video gets there */
+        const val SEEK_CHAIN_MS = 1200L
         /** Seconds: a position this near to the target means the page got there */
         private const val SEEK_REACHED_TOLERANCE = 1.5
         private val VIDEO_KEYS = setOf(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP,

@@ -374,6 +374,13 @@
     <string name="player_repeat">Repeat</string>
     <string name="player_repeat_on">On</string>
     <string name="player_repeat_off">Off</string>
+    <!-- how the built-in player fits the picture into the screen (a row of the video settings and its options); the video from its start; a toast with the time a video goes on from -->
+    <string name="player_picture">Picture</string>
+    <string name="player_picture_fit">Fit</string>
+    <string name="player_picture_fill">Fill</string>
+    <string name="player_picture_stretch">Stretch</string>
+    <string name="player_start_over">Start from the beginning</string>
+    <string name="player_resumed">Continues from %s</string>
     <string name="player_picture_in_picture">Picture in picture</string>
     <string name="player_track">Track %d</string>
     <string name="player_captions_in_video">Captions in the video</string>

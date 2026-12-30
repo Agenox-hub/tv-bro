@@ -62,10 +62,14 @@ class VideoOsdView @JvmOverloads constructor(context: Context, attrs: AttributeS
         this.osd = osd
         removeCallbacks(tick)
         if (osd == null) {
-            visibility = View.GONE
+            if (isVisible) animate().alpha(0f).setDuration(FADE_MS).withEndAction { visibility = View.GONE }
             return
         }
+        if (!isVisible) alpha = 0f
         visibility = View.VISIBLE
+        //also from a fade out it was in, whose end action goes with it
+        animate().cancel()
+        if (alpha < 1f) animate().alpha(1f).setDuration(FADE_MS).withEndAction(null)
         tick.run()
     }
 
@@ -150,6 +154,7 @@ class VideoOsdView @JvmOverloads constructor(context: Context, attrs: AttributeS
 
     companion object {
         private const val TICK_MS = 250L
+        private const val FADE_MS = 150L
 
         /** In whole seconds counted down, as the players of sites tell them (the same numbers after a handoff) */
         private fun format(seconds: Double): String = DateUtils.formatElapsedTime(seconds.toLong())

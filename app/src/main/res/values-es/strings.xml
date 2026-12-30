@@ -418,6 +418,13 @@
     <string name="player_repeat">Repetir</string>
     <string name="player_repeat_on">Activado</string>
     <string name="player_repeat_off">Desactivado</string>
+    <!-- how the built-in player fits the picture into the screen (a row of the video settings and its options); the video from its start; a toast with the time a video goes on from -->
+    <string name="player_picture">Imagen</string>
+    <string name="player_picture_fit">Ajustar</string>
+    <string name="player_picture_fill">Llenar</string>
+    <string name="player_picture_stretch">Estirar</string>
+    <string name="player_start_over">Empezar desde el principio</string>
+    <string name="player_resumed">Continúa desde %s</string>
     <string name="player_picture_in_picture">Imagen en imagen</string>
     <string name="player_track">Pista %d</string>
     <string name="player_captions_in_video">Subtítulos del vídeo</string>

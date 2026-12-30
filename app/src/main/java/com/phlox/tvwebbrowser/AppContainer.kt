@@ -8,6 +8,7 @@ import com.phlox.tvwebbrowser.browser.adblock.AdBlockService
 import com.phlox.tvwebbrowser.browser.sitefilter.SiteFilterService
 import com.phlox.tvwebbrowser.data.DataRepositories
 import com.phlox.tvwebbrowser.service.downloads.DownloadServiceClient
+import com.phlox.tvwebbrowser.player.WatchPositions
 import com.phlox.tvwebbrowser.singleton.AppDatabase
 import com.phlox.tvwebbrowser.utils.SerialWriteQueue
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,9 @@ class AppContainer(context: Context) {
 
     /** Tabs database and files writes */
     val tabWrites = SerialWriteQueue(appScope)
+
+    /** Where the videos of pages were left off, in the main profile only (deleted with its history) */
+    val watchPositions by lazy { WatchPositions(appContext) }
 
     /** Commands to the download service */
     val downloadService by lazy { DownloadServiceClient(appContext) }
@@ -90,7 +94,7 @@ class AppContainer(context: Context) {
             val database = AppDatabase.instanceForTests ?: mainDatabase
             mainRepositories?.takeIf { it.database === database }?.let { return it }
             return synchronized(this) {
-                mainRepositories?.takeIf { it.database === database } ?: DataRepositories(database).also { mainRepositories = it }
+                mainRepositories?.takeIf { it.database === database } ?: DataRepositories(database, watchPositions).also { mainRepositories = it }
             }
         }
 

@@ -6,11 +6,12 @@ import com.phlox.tvwebbrowser.activity.main.HistoryNavigator
 import com.phlox.tvwebbrowser.browser.VisitedHistoryLogger
 import com.phlox.tvwebbrowser.model.HistoryItem
 import com.phlox.tvwebbrowser.model.dao.HistoryDao
+import com.phlox.tvwebbrowser.player.WatchPositions
 
 /**
- * The browsing history.
+ * The browsing history. Where the videos of its pages were left off ([watchPositions]) is deleted with it.
  */
-class HistoryRepository(private val dao: HistoryDao) : VisitedHistoryLogger.Store, HistoryNavigator.Store,
+class HistoryRepository(private val dao: HistoryDao, private val watchPositions: WatchPositions? = null) : VisitedHistoryLogger.Store, HistoryNavigator.Store,
     AddressSuggestions.Store {
     companion object {
         private const val DAY = 24 * 60 * 60 * 1000L
@@ -23,6 +24,7 @@ class HistoryRepository(private val dao: HistoryDao) : VisitedHistoryLogger.Stor
      */
     suspend fun trim(retention: Config.HistoryRetention, now: Long = System.currentTimeMillis()) {
         dao.deleteWhereTimeLessThan(now - retention.days * DAY)
+        watchPositions?.trim(now - retention.days * DAY)
     }
 
     suspend fun last(limit: Int): List<HistoryItem> = dao.last(limit)
@@ -49,9 +51,15 @@ class HistoryRepository(private val dao: HistoryDao) : VisitedHistoryLogger.Stor
      */
     override suspend fun all(): List<HistoryItem> = dao.allByTime()
 
-    override suspend fun delete(items: List<HistoryItem>) = dao.delete(*items.toTypedArray())
+    override suspend fun delete(items: List<HistoryItem>) {
+        dao.delete(*items.toTypedArray())
+        watchPositions?.remove(items.map { it.url })
+    }
 
-    override suspend fun deleteAll() = dao.deleteWhereTimeLessThan(Long.MAX_VALUE)
+    override suspend fun deleteAll() {
+        dao.deleteWhereTimeLessThan(Long.MAX_VALUE)
+        watchPositions?.clear()
+    }
 
     override suspend fun insert(item: HistoryItem): Long = dao.insert(item)
 
