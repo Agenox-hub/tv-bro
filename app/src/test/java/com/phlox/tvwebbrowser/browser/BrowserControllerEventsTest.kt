@@ -1,5 +1,6 @@
 package com.phlox.tvwebbrowser.browser
 
+import com.phlox.tvwebbrowser.model.FavoriteItem
 import com.phlox.tvwebbrowser.webengine.SiteView
 import android.graphics.Bitmap
 import android.os.Looper
@@ -1079,9 +1080,37 @@ class BrowserControllerEventsTest {
         assertEquals(listOf(tab), controller.tabsStates.toList())
     }
 
+    /** An ad that takes the tab away: the page stays, and the user can still go there from the site settings */
+    @Test
+    fun aBlockedJumpIsToldAndCanBeOpened() {
+        val tab = open("https://a.com/")
+        events.clear()
+        tab.callback.onPageJumpBlocked("https://ad.net/x", newWindow = false, ask = false)
+        assertEquals(listOf<BrowserUiEvent>(BrowserUiEvent.PageJumpBlocked(tab, "https://ad.net/x", false)), events)
+        assertEquals("https://a.com/", tab.url)
+        controller.openBlockedJump(tab)
+        assertEquals("https://ad.net/x", tab.url)
+        assertNull(tab.blockedJump)
+    }
+
+    @Test
+    fun theStateTellsWhetherTheHomePageIsShown() {
+        open("https://a.com/")
+        assertFalse(controller.currentTabState.value.atHome)
+        open(Config.HOME_URL_ALIAS)
+        assertTrue(controller.currentTabState.value.atHome)
+    }
+
     @Test
     fun homePageLinksAreGivenToTheEngine() {
-        runBlocking { controller.homePageLinks.load() }
+        runBlocking {
+            db.favoritesDao().insert(FavoriteItem().apply {
+                title = "A"
+                url = "https://a.com/"
+                homePageBookmark = true
+            })
+            controller.homePageLinks.load()
+        }
         val tab = open("https://a.com/")
         assertTrue(controller.homePageLinks.links.value.isNotEmpty())
         assertEquals(controller.homePageLinks.links.value, tab.callback.getHomePageLinks())

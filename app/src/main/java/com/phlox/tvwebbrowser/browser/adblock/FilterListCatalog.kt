@@ -12,6 +12,8 @@ data class FilterListInfo(val id: String, val title: String, val url: String, va
 object FilterListCatalog {
     const val EASYLIST = "easylist"
     const val EASYPRIVACY = "easyprivacy"
+    /** The sites pop-ups and redirects of pages lead to */
+    const val POPUPS = "popups"
     /** The list the user gives the address of */
     const val CUSTOM = "custom"
 
@@ -20,6 +22,8 @@ object FilterListCatalog {
     val lists = listOf(
         FilterListInfo(EASYLIST, "EasyList", "https://easylist.to/easylist/easylist.txt"),
         FilterListInfo(EASYPRIVACY, "EasyPrivacy", "https://easylist.to/easylist/easyprivacy.txt"),
+        FilterListInfo(POPUPS, "HaGeZi Pop-Up Ads",
+            "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/popupads.txt"),
         FilterListInfo("ruadlist", "RU AdList", "$ABP/advblock.txt", setOf("ru", "uk", "be", "kk", "uz")),
         FilterListInfo("easylistgermany", "EasyList Germany", "https://easylist.to/easylistgermany/easylistgermany.txt",
             setOf("de")),
@@ -47,7 +51,10 @@ object FilterListCatalog {
 
     fun find(id: String): FilterListInfo? = lists.firstOrNull { it.id == id }
 
-    /** The lists turned on when the user has chosen none yet: EasyList, EasyPrivacy and the list of the [language] */
+    /** The lists turned on when the user has chosen none yet: EasyList, EasyPrivacy, the pop-ups and the list of the [language],
+     * the Spanish one when there is none (the app is for sites in Spanish) */
     fun defaults(language: String): Set<String> =
-        setOfNotNull(EASYLIST, EASYPRIVACY, regional.firstOrNull { language in it.languages }?.id)
+        setOf(EASYLIST, EASYPRIVACY, POPUPS, regional.firstOrNull { language in it.languages }?.id ?: SPANISH)
+
+    private const val SPANISH = "easylistspanish"
 }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A card of the TV home screen: the turquoise outline while it has the focus -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/tv_home_card_radius" />
+            <solid android:color="?attr/tbColorDsControlFocused" />
+            <stroke android:color="?attr/tbColorDsFocus" android:width="@dimen/tv_home_card_outline" />
+        </shape>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/tv_home_card_radius" />
+            <solid android:color="?attr/tbColorDsSurfaceFocused" />
+            <stroke android:color="?attr/tbColorDsAccent" android:width="@dimen/tv_home_card_outline" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/tv_home_card_radius" />
+            <solid android:color="?attr/tbColorDsSurface" />
+            <stroke android:color="?attr/tbColorDsLine" android:width="@dimen/ds_border_hairline" />
+        </shape>
+    </item>
+</selector>

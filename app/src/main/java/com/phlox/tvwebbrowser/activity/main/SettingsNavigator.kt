@@ -7,6 +7,7 @@ import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.phlox.tvwebbrowser.Config
+import com.phlox.tvwebbrowser.browser.HomeShortcut
 import com.phlox.tvwebbrowser.browser.adblock.FilterListCatalog
 import com.phlox.tvwebbrowser.data.FavoritesRepository
 import com.phlox.tvwebbrowser.model.FullscreenPlayer
@@ -55,6 +56,7 @@ class SettingsNavigator(
     /** The settings, and the rows that act */
     enum class Key {
         SEARCH_ENGINE, SEARCH_URL, SEARCH_SUGGESTIONS, SEARCH_SUGGEST_URL, HOME_PAGE, HOME_PAGE_URL, HOME_PAGE_LINKS, HOME_PAGE_BOOKMARKS_FOLDER,
+        HOME_SHORTCUT_1_NAME, HOME_SHORTCUT_1_URL, HOME_SHORTCUT_2_NAME, HOME_SHORTCUT_2_URL,
         CHANNEL_BOOKMARKS, CHANNEL_BOOKMARKS_SOURCE, CHANNEL_TABS, CHANNEL_DOWNLOADS,
         SITE_VIEW, USER_AGENT, USER_AGENT_STRING, AUTOPLAY, AD_BLOCK, TRACKING_PROTECTION, FILTER_LIST, REGIONAL_LIST, CUSTOM_LIST, UPDATE_LISTS, VIDEO_PLAYER, VIDEO_HINT,
         INTERFACE, THEME, DARKENING, BAR_FOCUS, BAR_LAYOUT, KEEP_SCREEN_ON, MATCH_FRAME_RATE,
@@ -148,6 +150,8 @@ class SettingsNavigator(
         var searchSuggestUrl: String
         /** What the site of the engine at [searchUrl] tells [searchSuggestUrl] is; null when it tells none */
         suspend fun detectSearchSuggestUrl(searchUrl: String): String?
+        /** The cards of the TV home screen; a blank address brings back the default card */
+        var homeShortcuts: List<HomeShortcut>
         val homePageMode: Config.HomePageMode
         val homePageUrl: String
         val homePageLinksMode: Config.HomePageLinksMode
@@ -420,6 +424,9 @@ class SettingsNavigator(
         const val DOWNLOAD_FOLDER_DEFAULT = 0
 
         /** Positions in the options of the bookmarks channel (the chosen folder is there only when one is) */
+        /** The rows of the name and the address of each card of the home screen */
+        private val HOME_SHORTCUT_KEYS = listOf(Key.HOME_SHORTCUT_1_NAME to Key.HOME_SHORTCUT_1_URL,
+            Key.HOME_SHORTCUT_2_NAME to Key.HOME_SHORTCUT_2_URL)
         const val CHANNEL_SOURCE_HOME_PAGE = 0
         const val CHANNEL_SOURCE_ALL = 1
         const val CHANNEL_SOURCE_FOLDER = 2
@@ -736,6 +743,8 @@ class SettingsNavigator(
                 store.userAgent = value.ifEmpty { null }
                 customUserAgentChosen = false
             }
+            Key.HOME_SHORTCUT_1_NAME, Key.HOME_SHORTCUT_1_URL, Key.HOME_SHORTCUT_2_NAME, Key.HOME_SHORTCUT_2_URL ->
+                if (!setHomeShortcut(key, value)) return
             Key.HOME_PAGE_URL -> {
                 if (value == customHomePageUrl()) return
                 store.setHomePage(Config.HomePageMode.CUSTOM, value.ifEmpty { null }, store.homePageLinksMode)
@@ -1040,7 +1049,7 @@ class SettingsNavigator(
             string(R.string.settings_home_page_summary),
             context.resources.getStringArray(R.array.home_page_modes).toList(), mode.ordinal, segmented = false))
         when (mode) {
-            Config.HomePageMode.HOME_PAGE -> {
+            Config.HomePageMode.HOME_PAGE -> if (!tvUi) {
                 home += Row.Choice(Key.HOME_PAGE_LINKS,
                     string(R.string.settings_home_page_links), string(R.string.settings_home_page_links_summary),
                     context.resources.getStringArray(R.array.home_page_links_modes).toList(),
@@ -1059,6 +1068,10 @@ class SettingsNavigator(
         }
         val sections = arrayListOf(Section(string(R.string.settings_group_search), search),
             Section(string(R.string.settings_group_home_page), home))
+        //the cards cover the links of the page in the TV interface
+        if (tvUi && mode == Config.HomePageMode.HOME_PAGE) {
+            sections.add(0, Section(string(R.string.settings_group_home_shortcuts), homeShortcutRows()))
+        }
         if (tvUi && store.supportsHomeChannels) {
             sections += Section(string(R.string.settings_group_home_screen), channelRows())
         }
@@ -1180,13 +1193,35 @@ class SettingsNavigator(
         return sections
     }
 
+    private fun homeShortcutRows(): List<Row> = store.homeShortcuts.flatMapIndexed { i, shortcut ->
+        listOf(Row.Field(HOME_SHORTCUT_KEYS[i].first, context.getString(R.string.settings_home_shortcut_name, i + 1), null,
+                shortcut.name, string(R.string.settings_home_shortcut_name_hint)),
+            Row.Field(HOME_SHORTCUT_KEYS[i].second, context.getString(R.string.settings_home_shortcut_url, i + 1), null,
+                shortcut.url, string(R.string.settings_home_page_url_hint)))
+    }
+
+    /** @return false when nothing changed; a text that is no web address leaves the one there was (the row shows it) */
+    private fun setHomeShortcut(key: Key, value: String): Boolean {
+        val index = HOME_SHORTCUT_KEYS.indexOfFirst { it.first == key || it.second == key }
+        val old = store.homeShortcuts[index]
+        val new = when {
+            key == HOME_SHORTCUT_KEYS[index].first -> old.copy(name = value.trim())
+            value.isBlank() -> HomeShortcut.DEFAULTS[index]
+            else -> old.copy(url = HomeShortcut.urlOf(value) ?: old.url)
+        }
+        if (new == old && key == HOME_SHORTCUT_KEYS[index].first) return false
+        if (new != old) store.homeShortcuts = store.homeShortcuts.toMutableList().also { it[index] = new }
+        return true
+    }
+
     private fun regionalLists() = store.filterLists.lists.filter { it.regional }
 
     private fun filterListRows(): List<Row> {
         val state = store.filterLists
         val rows = ArrayList<Row>()
         for ((id, what) in listOf(FilterListCatalog.EASYLIST to R.string.settings_filter_list_ads,
-                FilterListCatalog.EASYPRIVACY to R.string.settings_filter_list_trackers)) {
+                FilterListCatalog.EASYPRIVACY to R.string.settings_filter_list_trackers,
+                FilterListCatalog.POPUPS to R.string.settings_filter_list_popups)) {
             val list = state.lists.firstOrNull { it.id == id } ?: continue
             rows += Row.Toggle(Key.FILTER_LIST, list.title, listSummary(string(what), list), list.enabled, item = id)
         }
@@ -1233,8 +1268,8 @@ class SettingsNavigator(
         //the bar of the TV interface; in the order of Config.BarFocus
         if (tvUi) {
             ui += Row.Choice(Key.BAR_FOCUS, string(R.string.settings_bar_focus), string(R.string.settings_bar_focus_summary),
-                listOf(string(R.string.settings_bar_focus_address), string(R.string.settings_bar_focus_back),
-                    string(R.string.settings_bar_focus_last)), store.barFocus.ordinal, segmented = true)
+                listOf(string(R.string.settings_bar_focus_home), string(R.string.settings_bar_focus_address), string(R.string.settings_bar_focus_back),
+                    string(R.string.settings_bar_focus_last)), store.barFocus.ordinal, segmented = false)
             ui += Row.Action(Key.BAR_LAYOUT, string(R.string.bar_layout), string(R.string.settings_bar_layout_summary),
                 string(R.string.edit))
         } else {

@@ -24,8 +24,8 @@ import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.webkit.ConsoleMessage
-import android.webkit.GeolocationPermissions
 import android.webkit.HttpAuthHandler
+import android.webkit.URLUtil
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
 import android.webkit.PermissionRequest
@@ -96,9 +96,6 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
     private var webChromeClient_: WebChromeClient
     private var fullscreenViewCallback: WebChromeClient.CustomViewCallback? = null
     private var pickFileCallback: ValueCallback<Array<Uri>>? = null
-    private var permRequestDialog: AlertDialog? = null
-    private var geoPermissionOrigin: String? = null
-    private var geoPermissionsCallback: GeolocationPermissions.Callback? = null
     var lastSSLError: SslError? = null
     var trustSsl: Boolean = false
     var currentOriginalUrl: Uri? = null
@@ -124,6 +121,14 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
     private val config = AppContext.provideConfig()
     private val siteViewUserAgent = SiteViewUserAgent(this)
     private val pageZoom = WebViewPageZoom(this)
+    private val clickedLink = WebViewClickedLink(this)
+    /** The window the page opened last, until its address is known */
+    private var windowProbe: WebViewWindowProbe? = null
+    /**
+     * The page started the navigation in progress, and not with a link to where it goes: its redirects are of the
+     * page too (ads go through an address of the site itself)
+     */
+    private var scriptNavigation = false
     private val mediaControls = WebViewMediaControls(this, WebViewProfiles.cookieManager(profile), { callback.onMediaStateChanged(it) },
         { callback.onPageVideosChanged(it) }, { callback.onMediaVideoChanged(it) })
     private val elementHiding = WebViewElementHiding(this) { requestPageUrl ?: currentOriginalUrl }
@@ -140,7 +145,7 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
         override fun requestAndroidPermissions(permissions: Array<String>) {
-            callback.requestPermissions(permissions, false)
+            callback.requestPermissions(permissions)
         }
 
         override fun showDialog(resources: Array<String>, onAnswer: (Boolean) -> Unit): (() -> Unit)? {
@@ -167,7 +172,7 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
         fun onReceivedTitle(title: String)
         fun onShowFileChooser(intent: Intent): Boolean
         fun onReceivedIcon(icon: Bitmap)
-        fun requestPermissions(array: Array<String>, geo: Boolean)
+        fun requestPermissions(array: Array<String>)
         fun shouldOverrideUrlLoading(url: String): Boolean
         /** Whether the page at [url] needs another site view than the view has (changes nothing) */
         fun changesSiteView(url: String): Boolean
@@ -186,6 +191,12 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
         fun onAskToAllowSite(url: String)
         fun onBlockedDialog(newTab: Boolean)
         fun onPopupPageBlocked()
+        fun checksWindowAddresses(): Boolean
+        fun shouldBlockWindow(url: String, openerUrl: String?, clickedLink: String?): Boolean
+        fun shouldHoldNavigation(url: String, pageUrl: String?, clickedLink: String?): Boolean
+        fun onPageJumpBlocked(url: String, newWindow: Boolean, ask: Boolean)
+        /** Opens a window of the page that may open, a tab that loads [url] */
+        fun onOpenWindow(url: String)
         fun onCreateWindow(dialog: Boolean, userGesture: Boolean): WebViewEx?
         fun closeWindow(window: WebView)
         fun onDownloadStart(url: String, userAgent: String, contentDisposition: String, mimetype: String?, contentLength: Long)
@@ -218,7 +229,7 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
             allowContentAccess = false
             cacheMode = WebSettings.LOAD_DEFAULT
             mediaPlaybackRequiresUserGesture = !config.allowAutoplayMedia
-            setGeolocationEnabled(true)
+            setGeolocationEnabled(false)
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(true)
             setNeedInitialFocus(false)
@@ -290,6 +301,14 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
                 } else super.onJsPrompt(view, url, message, defaultValue, result)
             }
 
+            override fun onJsBeforeUnload(view: WebView, url: String, message: String, result: JsResult): Boolean {
+                //"Leave this page?" keeps the user on pages of ads
+                return if (callback.isDialogsBlockingEnabled()) {
+                    result.confirm()
+                    true
+                } else super.onJsBeforeUnload(view, url, message, result)
+            }
+
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                 this@WebViewEx.callback.onShowCustomView(view)
                 fullscreenViewCallback = callback
@@ -313,9 +332,6 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
                     PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID == request.resources[0]) {
                     //fast path for grant/deny RESOURCE_PROTECTED_MEDIA_ID
                     if (MediaDrm.isCryptoSchemeSupported(WIDEVINE_UUID)) {
-                        val widevineKeyDrm = MediaDrm(WIDEVINE_UUID)
-                        val version = widevineKeyDrm.getPropertyString(MediaDrm.PROPERTY_VERSION)
-                        Log.i(TAG, "DRM widevine version = " + version)
                         request.grant(request.resources)
                     } else {
                         request.deny()
@@ -323,44 +339,16 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
                     return
                 }
 
+                //of the devices pages ask for, only the microphone, and only when the user allows it
+                if (request.resources.any { it != PermissionRequest.RESOURCE_AUDIO_CAPTURE }) {
+                    request.deny()
+                    return
+                }
                 pagePermissions.onRequest(request)
             }
 
             override fun onPermissionRequestCanceled(request: PermissionRequest) {
                 pagePermissions.onRequestCanceled(request)
-            }
-
-            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
-                val activity = this@WebViewEx.callback.getActivity() ?: return
-                geoPermissionOrigin = origin
-                geoPermissionsCallback = callback
-                permRequestDialog = AlertDialog.Builder(activity)
-                        .setMessage(activity.getString(R.string.web_perm_request_confirmation, activity.getString(R.string.location)))
-                        .setCancelable(false)
-                        .setNegativeButton(R.string.deny) { dialog, which ->
-                            geoPermissionsCallback!!.invoke(geoPermissionOrigin, false, false)
-                            permRequestDialog = null
-                            geoPermissionsCallback = null
-                        }
-                        .setPositiveButton(R.string.allow) { dialog, which ->
-                            if (ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                                this@WebViewEx.callback.requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), true)
-                            } else {
-                                geoPermissionsCallback!!.invoke(geoPermissionOrigin, true, true)
-                                geoPermissionsCallback = null
-                            }
-                            permRequestDialog = null
-                        }
-                        .create()
-                permRequestDialog!!.show()
-            }
-
-            override fun onGeolocationPermissionsHidePrompt() {
-                if (permRequestDialog != null) {
-                    permRequestDialog!!.dismiss()
-                    permRequestDialog = null
-                }
-                geoPermissionsCallback = null
             }
 
             override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
@@ -390,6 +378,19 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
             }
 
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+                if (isUserGesture && callback.checksWindowAddresses()) {
+                    windowProbe?.destroy()
+                    val opener = view.url
+                    val link = clickedLink.recent()
+                    val probe = WebViewWindowProbe(context, profile) { url ->
+                        windowProbe = null
+                        onWindowAddress(url, opener, link)
+                    }
+                    windowProbe = probe
+                    (resultMsg.obj as WebView.WebViewTransport).webView = probe.view
+                    resultMsg.sendToTarget()
+                    return true
+                }
                 val webView = callback.onCreateWindow(isDialog, isUserGesture) ?: return false
                 //WebView tells the address of the window only when it loads
                 webView.popupOpener = view.url?.toUri()
@@ -419,6 +420,7 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
                     uiHandler.post { loadUrl(url) }
                     return true
                 }
+                if (request.isForMainFrame && holdsNavigation(request)) return true
                 if (callback.shouldOverrideUrlLoading(url)) return true
                 //the app's own loads do not come here: this is the page (a script, a link, a redirect). The page
                 //is the one that started: view.url is already the address of this navigation
@@ -512,6 +514,7 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
                 mediaControls.onPageStarted()
                 elementHiding.onPageStarted()
                 pageZoom.onPageStarted()
+                clickedLink.onPageStarted()
                 callback.onPageStarted(url)
             }
 
@@ -528,6 +531,8 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
                 mediaControls.onPageFinished()
                 elementHiding.onPageFinished()
                 pageZoom.onPageFinished()
+                clickedLink.onPageFinished()
+                scriptNavigation = false
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -720,6 +725,44 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
     /** Tells the zoom of the page relative to its width once a zoom just started has settled */
     fun visualZoom(callback: (Double?) -> Unit) = pageZoom.visualZoom(callback)
 
+    /** The page takes the tab to another site and the user clicked no link to it: the page stays */
+    private fun holdsNavigation(request: WebResourceRequest): Boolean {
+        val url = request.url.toString()
+        val link = clickedLink.recent()
+        //the redirects of a load of the app and of a link the user clicked go on
+        if (request.isRedirect && !scriptNavigation) return false
+        val page = currentOriginalUrl
+        if (callback.shouldHoldNavigation(url, page?.toString(), if (request.isRedirect) null else link)) {
+            scriptNavigation = false
+            if (WebEngineFactory.adBlocker?.shouldCancelNavigation(request.url, page) == true) {
+                callback.onBlockedAd(request.url)
+            } else {
+                callback.onPageJumpBlocked(url, false, !clickedLink.clicked && !request.hasGesture())
+            }
+            return true
+        }
+        if (!request.isRedirect) scriptNavigation = link == null
+        return false
+    }
+
+    private fun onWindowAddress(url: String?, opener: String?, link: String?) {
+        when {
+            url == null -> callback.onBlockedDialog(true)
+            WebEngineFactory.adBlocker?.shouldBlockPopup(url.toUri(), opener?.toUri()) == true ->
+                callback.onBlockedDialog(true)
+            callback.shouldBlockWindow(url, opener, link) -> callback.onPageJumpBlocked(url, true, false)
+            URLUtil.isNetworkUrl(url) -> callback.onOpenWindow(url)
+            //a link to an app: the core asks the user
+            else -> callback.shouldOverrideUrlLoading(url)
+        }
+    }
+
+    override fun destroy() {
+        windowProbe?.destroy()
+        windowProbe = null
+        super.destroy()
+    }
+
     override fun loadUrl(url: String) {
         when {
             url.startsWith(INTERNAL_SCHEME) -> {
@@ -738,6 +781,7 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
             }
             else -> {
                 currentOriginalUrl = Uri.parse(url)
+                scriptNavigation = false
                 super.loadUrl(url)
             }
         }
@@ -853,20 +897,8 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
         return WebChromeClient.FileChooserParams.parseResult(resultCode, data)
     }
 
-    fun onPermissionsResult(permissions: Array<String>, grantResults: IntArray, typeGeo: Boolean) {
-        if (typeGeo) geoPermissionsCallback?.apply {
-            if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                this.invoke(geoPermissionOrigin, true, true)
-            } else {
-                this.invoke(geoPermissionOrigin, false, false)
-            }
-            geoPermissionsCallback = null
-            geoPermissionOrigin = null
-
-
-        } else {
-            pagePermissions.onAndroidPermissionsResult(permissions, grantResults)
-        }
+    fun onPermissionsResult(permissions: Array<String>, grantResults: IntArray) {
+        pagePermissions.onAndroidPermissionsResult(permissions, grantResults)
     }
 
     fun setVirtualCursorMode(enabled: Boolean) {

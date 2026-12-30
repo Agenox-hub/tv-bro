@@ -511,9 +511,11 @@ class ActionBar @JvmOverloads constructor(
     /**
      * The bar opened: the focus goes where [Config.barFocus] says, to the address when that view can not take it
      * (the layout or the profile has no such button)
+     * @param atHome the home page is shown: its button has nothing to do
      */
-    fun focusOnOpen() {
+    fun focusOnOpen(atHome: Boolean = false) {
         val view = when (AppContext.provideConfig().barFocus) {
+            Config.BarFocus.HOME -> if (atHome) null else buttons[BrowserAction.NAVIGATE_HOME]?.button
             Config.BarFocus.ADDRESS -> null
             Config.BarFocus.BACK -> buttons[BrowserAction.NAVIGATE_BACK]?.button
             Config.BarFocus.LAST -> lastFocused

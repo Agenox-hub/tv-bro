@@ -1,5 +1,6 @@
 package com.phlox.tvwebbrowser.activity.main
 
+import com.phlox.tvwebbrowser.browser.PageJumpPolicy
 import android.content.pm.ActivityInfo
 import android.view.View
 import android.view.ViewGroup
@@ -484,6 +485,8 @@ class PhoneShell(private val host: BrowserShell.Host) : BrowserShell {
                 val msg = activity.getString(if (event.newTab) R.string.new_tab_blocked else R.string.popup_dialog_blocked)
                 NotificationView.show(vb.rlRoot, R.drawable.ic_block_popups, msg)
             }
+            is BrowserUiEvent.PageJumpBlocked -> NotificationView.show(vb.rlRoot, R.drawable.ic_block_popups,
+                activity.getString(R.string.page_jump_blocked_s, PageJumpPolicy.nameOf(event.url)))
             else -> {}
         }
     }

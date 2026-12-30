@@ -435,7 +435,7 @@
     <array name="popup_blocking_level">
         <item>Don\'t block</item>
         <item>Block dialogs</item>
-        <item>Also block new tabs (script-initiated)</item>
+        <item>Also block windows of other sites and unrequested redirects</item>
         <item>Block any new windows (maximum blocking)</item>
     </array>
     <string name="copy_to_clipboard">Copy to clipboard</string>
@@ -856,4 +856,18 @@
     <string name="bar_layout_moving">↑ ↓ to move, OK when done</string>
     <string name="bar_layout_unavailable">Not available now</string>
     <string name="bar_layout_buttons">Buttons: %1$d/%2$d</string>
+
+    <string name="settings_bar_focus_home">Home</string>
+    <string name="settings_group_home_shortcuts">Shortcuts of the home screen</string>
+    <string name="settings_home_shortcut_name">Name of shortcut %d</string>
+    <string name="settings_home_shortcut_url">Address of shortcut %d</string>
+    <string name="settings_home_shortcut_name_hint">The name of the site</string>
+    <string name="page_jump_blocked_s">Blocked: %s</string>
+    <string name="page_jump_open_s">Open %s</string>
+    <string name="page_jump_ask_title">This page wants to take you to another site</string>
+    <string name="page_jump_ask_s">Open %s?</string>
+    <string name="page_opens_app_title">This page wants to open an app</string>
+    <string name="page_opens_app_s">Open %s?</string>
+    <string name="page_opens_app_other">another app</string>
+    <string name="settings_filter_list_popups">Pop-ups</string>
 </resources>

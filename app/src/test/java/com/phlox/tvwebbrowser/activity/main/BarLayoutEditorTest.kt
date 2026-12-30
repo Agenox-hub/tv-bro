@@ -59,13 +59,13 @@ class BarLayoutEditorTest {
         assertTrue(items(Section.START).let { REFRESH_PAGE in it } && rows.any { it is Row.Item && it.picked })
         assertTrue(editor.move(down = true))
         //the first of the buttons after the address
-        assertEquals(listOf(NAVIGATE_BACK, NAVIGATE_FORWARD), editor.layout.start)
+        assertEquals(listOf(NAVIGATE_HOME, NAVIGATE_BACK), editor.layout.start)
         assertEquals(REFRESH_PAGE, editor.layout.end.first())
         assertTrue(editor.move(down = false))
         //back at the end of the section above
-        assertEquals(listOf(NAVIGATE_BACK, NAVIGATE_FORWARD, REFRESH_PAGE), editor.layout.start)
+        assertEquals(listOf(NAVIGATE_HOME, NAVIGATE_BACK, REFRESH_PAGE), editor.layout.start)
         assertTrue(editor.move(down = false))
-        assertEquals(listOf(NAVIGATE_BACK, REFRESH_PAGE, NAVIGATE_FORWARD), editor.layout.start)
+        assertEquals(listOf(NAVIGATE_HOME, REFRESH_PAGE, NAVIGATE_BACK), editor.layout.start)
         editor.drop()
         assertNull(editor.picked)
         assertFalse(editor.move(down = true))
@@ -88,7 +88,7 @@ class BarLayoutEditorTest {
     @Test
     fun aFullBarTakesNoMoreButtons() {
         editor.moveTo(HISTORY, Section.END)
-        editor.moveTo(NAVIGATE_HOME, Section.START)
+        editor.moveTo(NAVIGATE_FORWARD, Section.START)
         assertEquals(BarLayout.MAX_BAR_BUTTONS, editor.layout.start.size + editor.layout.end.size)
         assertFalse(editor.accepts(Section.END, SETTINGS))
         assertTrue(editor.accepts(Section.START, HISTORY))

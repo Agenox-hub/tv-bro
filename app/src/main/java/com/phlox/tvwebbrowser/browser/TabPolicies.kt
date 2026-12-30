@@ -1,7 +1,9 @@
 package com.phlox.tvwebbrowser.browser
 
 import com.phlox.tvwebbrowser.Config
+import com.phlox.tvwebbrowser.TVBro
 import com.phlox.tvwebbrowser.model.BrowserTab
+import com.phlox.tvwebbrowser.model.HostConfig
 import com.phlox.tvwebbrowser.webengine.EnginePolicies
 import com.phlox.tvwebbrowser.webengine.SiteView
 
@@ -26,6 +28,23 @@ class TabPolicies(
         val hostConfig = controller.findHostConfig(tab)
         return PopupBlockPolicy.shouldBlockNewWindow(hostConfig?.popupBlockLevel, dialog, userGesture)
     }
+
+    private fun popupBlockLevel(): Int =
+        controller.findHostConfig(tab)?.popupBlockLevel ?: HostConfig.DEFAULT_BLOCK_POPUPS_VALUE
+
+    override fun checksWindowAddresses(): Boolean =
+        popupBlockLevel() == HostConfig.POPUP_BLOCK_NEW_AUTO_OPENED_TABS
+
+    override fun shouldBlockWindow(url: String, openerUrl: String?, clickedLink: String?): Boolean =
+        PageJumpPolicy.shouldBlockWindow(url, openerUrl, clickedLink, ::sameSite)
+
+    override fun shouldHoldNavigation(url: String, pageUrl: String?, clickedLink: String?): Boolean =
+        PageJumpPolicy.shouldHoldNavigation(popupBlockLevel(), url, pageUrl, clickedLink, ::sameSite)
+
+    private fun sameSite(a: String, b: String): Boolean =
+        a.isNotEmpty() && b.isNotEmpty() && TVBro.container.publicSuffixList.let {
+            it.registrableDomain(a) == it.registrableDomain(b)
+        }
 
     override fun siteViewOf(url: String): SiteView = controller.siteViewOf(url)
 }

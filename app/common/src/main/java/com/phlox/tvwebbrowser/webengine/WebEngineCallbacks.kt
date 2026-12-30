@@ -33,6 +33,12 @@ interface TabEngineEvents {
      * ([EngineAdBlocker.shouldBlockPopup]): the tab closes and the one that opened it is shown again
      */
     fun onPopupPageBlocked()
+    /**
+     * A window the page opened at [url], or its navigation there, was not let through
+     * ([EnginePolicies.shouldBlockWindow], [EnginePolicies.shouldHoldNavigation])
+     * @param ask the page went there by itself, before the user clicked anything: the user may want to follow it
+     */
+    fun onPageJumpBlocked(url: String, newWindow: Boolean, ask: Boolean)
     fun onCreateWindow(dialog: Boolean, userGesture: Boolean): View?
     fun closeWindow(internalRepresentation: Any)
     fun onVisited(url: String)
@@ -53,6 +59,12 @@ interface TabEngineEvents {
 interface EnginePolicies {
     fun isDialogsBlockingEnabled(): Boolean
     fun shouldBlockNewWindow(dialog: Boolean, userGesture: Boolean): Boolean
+    /** Windows the user's click opened depend on where they go: the engine asks [shouldBlockWindow] with their address */
+    fun checksWindowAddresses(): Boolean
+    /** @param clickedLink the address of the link the user has just clicked, null if none or not known */
+    fun shouldBlockWindow(url: String, openerUrl: String?, clickedLink: String?): Boolean
+    /** Whether the page [pageUrl] may not take the tab to [url] (not asked for redirects of a load of the app) */
+    fun shouldHoldNavigation(url: String, pageUrl: String?, clickedLink: String?): Boolean
     /** The view the pages of the [url]'s host load in (see [SiteViewSupport]) */
     fun siteViewOf(url: String): SiteView
 }

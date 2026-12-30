@@ -27,6 +27,7 @@ import com.phlox.tvwebbrowser.databinding.DialogNoticeBinding
 import com.phlox.tvwebbrowser.channels.HomeChannels
 import com.phlox.tvwebbrowser.data.FavoritesRepository
 import com.phlox.tvwebbrowser.browser.adblock.AdBlockService
+import com.phlox.tvwebbrowser.browser.HomeShortcut
 import com.phlox.tvwebbrowser.browser.adblock.FilterListCatalog
 import com.phlox.tvwebbrowser.browser.search.OpenSearchDetector
 import com.phlox.tvwebbrowser.browser.search.SearchEngines
@@ -195,6 +196,9 @@ class AppSettingsStore(
         }
         told ?: SearchEngines.suggestUrlOf(searchUrl, "")
     }
+    override var homeShortcuts: List<HomeShortcut>
+        get() = HomeShortcut.all(config)
+        set(value) = value.forEachIndexed { i, shortcut -> config.setHomeShortcut(i, shortcut.name, shortcut.url) }
     override val homePageMode: Config.HomePageMode get() = settingsModel.homePageMode
     override val homePageUrl: String get() = settingsModel.homePage
     override val homePageLinksMode: Config.HomePageLinksMode get() = settingsModel.homePageLinksMode

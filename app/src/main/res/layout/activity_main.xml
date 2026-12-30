@@ -15,6 +15,15 @@
         android:layout_height="match_parent"
         android:id="@+id/flWebViewContainer" />
 
+    <!-- over the built-in home page, under the bar; black in both themes, as the brand image is -->
+    <com.phlox.tvwebbrowser.activity.main.view.TvHomeView
+        android:id="@+id/vHome"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="?attr/tbColorDsBgPage"
+        android:theme="@style/ThemeOverlay.TVBro.Video"
+        android:visibility="gone" />
+
     <!-- along the top edge of the window, above the bar (its elevation is higher), whether the bar is open or not -->
     <ProgressBar
         style="@android:style/Widget.ProgressBar.Horizontal"

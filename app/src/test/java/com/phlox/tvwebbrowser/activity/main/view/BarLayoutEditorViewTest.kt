@@ -112,7 +112,7 @@ class BarLayoutEditorViewTest {
         row.requestFocus()
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         press(KeyEvent.KEYCODE_DPAD_DOWN)
-        assertEquals(listOf(BrowserAction.NAVIGATE_BACK, BrowserAction.NAVIGATE_FORWARD), kept.start)
+        assertEquals(listOf(BrowserAction.NAVIGATE_HOME, BrowserAction.NAVIGATE_BACK), kept.start)
         assertEquals(listOf(BrowserAction.PAGE_VIDEOS, BrowserAction.REFRESH_PAGE), kept.end.take(2))
         //the same view, still focused, shown as the row of Refresh
         assertSame(row, root.findFocus())

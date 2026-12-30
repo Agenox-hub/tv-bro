@@ -37,8 +37,7 @@ class MyPermissionDelegate(private val webEngine: GeckoWebEngine): PermissionDel
         perm: ContentPermission): GeckoResult<Int>? {
         val activity = webEngine.callback?.getActivity() ?: return GeckoResult.fromValue(ContentPermission.VALUE_DENY)
         val resId: Int = when (perm.permission) {
-            PermissionDelegate.PERMISSION_GEOLOCATION -> R.string.request_geolocation
-            PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION -> R.string.request_notification
+            //the location and notifications are denied without asking, as in WebView
             PermissionDelegate.PERMISSION_PERSISTENT_STORAGE -> R.string.request_storage
             PermissionDelegate.PERMISSION_XR -> R.string.request_xr
             PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE, PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE ->

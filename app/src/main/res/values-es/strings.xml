@@ -88,7 +88,7 @@
     <array name="popup_blocking_level">
         <item>No bloquear</item>
         <item>Bloquear diálogos</item>
-        <item>Bloquear también pestañas nuevas (abiertas por scripts)</item>
+        <item>Bloquear también ventanas de otros sitios y redirecciones no pedidas</item>
         <item>Bloquear cualquier ventana nueva (bloqueo máximo)</item>
     </array>
     <string name="copy_to_clipboard">Copiar al portapapeles</string>
@@ -777,4 +777,18 @@
     <string name="bar_layout_moving">↑ ↓ para mover, OK para terminar</string>
     <string name="bar_layout_unavailable">No disponible ahora</string>
     <string name="bar_layout_buttons">Botones: %1$d/%2$d</string>
+
+    <string name="settings_bar_focus_home">Inicio</string>
+    <string name="settings_group_home_shortcuts">Accesos directos de la pantalla principal</string>
+    <string name="settings_home_shortcut_name">Nombre del acceso %d</string>
+    <string name="settings_home_shortcut_url">Dirección del acceso %d</string>
+    <string name="settings_home_shortcut_name_hint">El nombre del sitio</string>
+    <string name="page_jump_blocked_s">Bloqueado: %s</string>
+    <string name="page_jump_open_s">Abrir %s</string>
+    <string name="page_jump_ask_title">Esta página quiere llevarte a otro sitio</string>
+    <string name="page_jump_ask_s">¿Abrir %s?</string>
+    <string name="page_opens_app_title">Esta página quiere abrir una aplicación</string>
+    <string name="page_opens_app_s">¿Abrir %s?</string>
+    <string name="page_opens_app_other">otra aplicación</string>
+    <string name="settings_filter_list_popups">Ventanas emergentes</string>
 </resources>

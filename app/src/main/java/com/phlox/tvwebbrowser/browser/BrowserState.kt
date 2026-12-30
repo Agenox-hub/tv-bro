@@ -17,6 +17,8 @@ data class CurrentTabState(
     /** The host of the page, "" if its url has none; its settings are the site settings */
     val host: String = "",
     val title: String = "",
+    /** The tab shows the built-in home page (still while the next page has not started) */
+    val atHome: Boolean = false,
     /** A page is loading: the UI offers to stop it instead of reloading */
     val loading: Boolean = false,
     val canGoBack: Boolean = false,
@@ -64,6 +66,8 @@ sealed interface BrowserUiEvent {
     data class TabUpdated(val tab: BrowserTab) : BrowserUiEvent
     data class ThumbnailUpdated(val tab: BrowserTab) : BrowserUiEvent
     data class PopupBlocked(val newTab: Boolean) : BrowserUiEvent
+    /** The page of [tab] was not let take the user to [url]; [ask] the user whether to go there */
+    data class PageJumpBlocked(val tab: BrowserTab, val url: String, val ask: Boolean) : BrowserUiEvent
     /** A page opened a new tab */
     data object TabOpenedByPage : BrowserUiEvent
     /** A page closed its tab */

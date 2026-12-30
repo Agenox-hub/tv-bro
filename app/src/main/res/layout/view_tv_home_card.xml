@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A card of the home screen of the TV interface: the icon and the name of its site -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="@dimen/tv_home_card_width"
+    android:layout_height="@dimen/tv_home_card_height"
+    android:background="@drawable/tv_home_card_bg"
+    android:clickable="true"
+    android:defaultFocusHighlightEnabled="false"
+    android:focusable="true"
+    android:gravity="center"
+    android:nextFocusUp="@id/ibHomeSettings"
+    android:orientation="vertical"
+    android:padding="@dimen/tv_home_card_padding"
+    tools:targetApi="o">
+
+    <FrameLayout
+        android:layout_width="@dimen/tv_home_icon_size"
+        android:layout_height="@dimen/tv_home_icon_size">
+
+        <ImageView
+            android:id="@+id/ivIcon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            tools:src="@drawable/ic_home_film" />
+
+        <TextView
+            android:id="@+id/tvLetter"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:textColor="?attr/tbColorDsAccent"
+            android:textSize="@dimen/tv_home_letter_size"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tvName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/tv_home_name_margin_top"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="?attr/tbColorDsInk"
+        android:textSize="@dimen/tv_home_name_size"
+        android:textStyle="bold"
+        tools:text="Cuevana" />
+
+    <TextView
+        android:id="@+id/tvHost"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/tv_home_host_margin_top"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="?attr/tbColorDsInkFaint"
+        android:textSize="@dimen/tv_home_host_size"
+        tools:text="cuevana3m.pro" />
+</LinearLayout>

@@ -63,14 +63,11 @@ class TabUiHost(
          * MX Player")
          */
         fun openInExternalApp(activity: Activity, url: String, onOpened: (title: String) -> Unit = {}) {
-            val intent = try {
-                Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
-            } catch (e: Exception) {
-                Log.e(TAG, "openInExternalApp: ", e)
+            val intent = parseIntent(url)
+            if (intent == null) {
                 Toast.makeText(activity, R.string.external_app_open_error, Toast.LENGTH_SHORT).show()
                 return
             }
-            intent.addCategory(Intent.CATEGORY_BROWSABLE)
             val activityComponent = intent.resolveActivity(activity.packageManager)
             if (activityComponent != null && activityComponent.packageName == activity.packageName) {
                 Toast.makeText(activity, R.string.external_app_open_error, Toast.LENGTH_SHORT).show()
@@ -86,6 +83,29 @@ class TabUiHost(
             val app = appLabelOf(activity.packageManager, intent, activityComponent?.packageName)
             onOpened(if (app != null) activity.getString(R.string.opened_in_app, app)
                 else activity.getString(R.string.opened_in_other_app))
+        }
+
+        /**
+         * The intent of an "intent:" url as a page may start it: only activities that take links of browsers, never
+         * one it names itself, and with no access to the files of this app
+         */
+        internal fun parseIntent(url: String): Intent? = try {
+            Intent.parseUri(url, Intent.URI_INTENT_SCHEME).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                component = null
+                selector = null
+                clipData = null
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "parseIntent: ", e)
+            null
+        }
+
+        /** The name of the app an "intent:" url would open; null when it is not known */
+        fun appNameOf(context: Context, url: String): String? {
+            val intent = parseIntent(url) ?: return null
+            return appLabelOf(context.packageManager, intent, intent.resolveActivity(context.packageManager)?.packageName)
         }
 
         /**

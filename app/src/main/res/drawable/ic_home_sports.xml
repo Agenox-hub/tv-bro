@@ -1,0 +1,7 @@
+<!-- A football: the outline, the middle pentagon and the seams to the edge -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="72dp" android:height="72dp"
+    android:tint="?attr/tbColorDsAccent" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M12,12m-9.2,0a9.2,9.2 0,1 1,18.4 0a9.2,9.2 0,1 1,-18.4 0" android:strokeColor="@android:color/white" android:strokeWidth="1.5" />
+    <path android:fillColor="@android:color/white" android:pathData="M12,8L15.8,10.76L14.35,15.24L9.65,15.24L8.2,10.76Z" />
+    <path android:pathData="M12,8V5.2M15.8,10.76L18.5,9.9M14.35,15.24L16,17.5M9.65,15.24L8,17.5M8.2,10.76L5.5,9.9M8.6,3.6L12,5.2L15.4,3.6M20.9,9.4L18.5,9.9L20.2,15.8M16,17.5L18.4,18.2M16,17.5L14.6,20.8M8,17.5L5.6,18.2M8,17.5L9.4,20.8M3.1,9.4L5.5,9.9L3.8,15.8" android:strokeColor="@android:color/white" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.3" />
+</vector>

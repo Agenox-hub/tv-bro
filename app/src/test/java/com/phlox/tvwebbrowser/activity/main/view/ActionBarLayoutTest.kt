@@ -54,14 +54,14 @@ class ActionBarLayoutTest {
     private val navigation get() = bar.findViewById<ViewGroup>(R.id.llNavigation)
     private val functions get() = bar.findViewById<ViewGroup>(R.id.llFunctions)
 
-    /** The default is the bar as it was: the same buttons in the same order, named as before */
+    /** The buttons of the default bar, in their order, with their names */
     @Test
-    fun theDefaultIsTheBarAsItWas() {
+    fun theDefaultBarStartsWithHome() {
         bar.setLayout(BarLayout.DEFAULT) { true }
-        assertEquals(listOf(BrowserAction.NAVIGATE_BACK, BrowserAction.NAVIGATE_FORWARD, BrowserAction.REFRESH_PAGE,
+        assertEquals(listOf(BrowserAction.NAVIGATE_HOME, BrowserAction.NAVIGATE_BACK, BrowserAction.REFRESH_PAGE,
             BrowserAction.PAGE_VIDEOS, BrowserAction.BOOKMARKS, BrowserAction.DOWNLOADS, BrowserAction.INCOGNITO),
             bar.buttonActions)
-        assertEquals(listOf(R.string.navigate_back, R.string.navigate_forward, R.string.refresh_page,
+        assertEquals(listOf(BrowserAction.NAVIGATE_HOME.titleResId, R.string.navigate_back, R.string.refresh_page,
             R.string.videos_on_page, R.string.bookmarks, R.string.downloads, R.string.incognito_mode)
             .map { activity.getString(it) }, bar.buttonActions.map { bar.buttonOf(it)!!.contentDescription })
         //buttons and separators: 3 + 2 before the address, 4 + 3 and the one before ⋮, then ⋮ after it

@@ -63,6 +63,8 @@ class FilterListsStore(private val file: File, private val language: String) {
         try {
             val ids = json.getJSONArray("enabled")
             for (i in 0 until ids.length()) enabled += ids.getString(i)
+            //the list came after the first versions, whose users have chosen without it
+            if (json.optInt("version") < VERSION) enabled += FilterListCatalog.POPUPS
             customUrl = json.optString("customUrl")
             val lists = json.optJSONObject("lists") ?: JSONObject()
             for (id in lists.keys()) {
@@ -80,7 +82,7 @@ class FilterListsStore(private val file: File, private val language: String) {
         for ((id, m) in metas) {
             lists.put(id, ListUpdates.toJson(m))
         }
-        val json = JSONObject().put("enabled", JSONArray(enabled.toList())).put("customUrl", customUrl).put("lists", lists)
+        val json = JSONObject().put("version", VERSION).put("enabled", JSONArray(enabled.toList())).put("customUrl", customUrl).put("lists", lists)
         try {
             file.parentFile?.mkdirs()
             val temp = File(file.parentFile, file.name + ".tmp")
@@ -95,6 +97,8 @@ class FilterListsStore(private val file: File, private val language: String) {
     }
 
     private companion object {
+        /** Of the file: 2 since the pop-ups list */
+        private const val VERSION = 2
         const val TAG = "FilterListsStore"
     }
 }

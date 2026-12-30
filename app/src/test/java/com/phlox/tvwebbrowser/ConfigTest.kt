@@ -65,13 +65,13 @@ class ConfigTest {
     }
 
     @Test
-    fun theBarFocusesTheAddressUnlessChosen() {
-        assertEquals(Config.BarFocus.ADDRESS, config.barFocus)
+    fun theBarFocusesHomeUnlessChosen() {
+        assertEquals(Config.BarFocus.HOME, config.barFocus)
         config.barFocus = Config.BarFocus.LAST
         assertEquals(Config.BarFocus.LAST, config.barFocus)
         //a value this version does not know
         config.prefs.edit().putString(Config.BAR_FOCUS_KEY, "TABS").commit()
-        assertEquals(Config.BarFocus.ADDRESS, config.barFocus)
+        assertEquals(Config.BarFocus.HOME, config.barFocus)
     }
 
     @Test

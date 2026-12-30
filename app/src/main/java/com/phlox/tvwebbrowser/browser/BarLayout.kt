@@ -65,10 +65,10 @@ data class BarLayout(
         /** The bar as it was before it could be changed */
         val DEFAULT = BarLayout(
             closeButton = true,
-            start = listOf(NAVIGATE_BACK, NAVIGATE_FORWARD, REFRESH_PAGE),
+            start = listOf(NAVIGATE_HOME, NAVIGATE_BACK, REFRESH_PAGE),
             end = listOf(PAGE_VIDEOS, BOOKMARKS, DOWNLOADS, INCOGNITO),
-            //the rows of older versions; the other actions are offered by the editor (not shown by default)
-            menu = listOf(FIND_IN_PAGE, HISTORY, SEND_TO_TV, SETTINGS, SWITCH_PROFILE)
+            //the other actions are offered by the editor (not shown by default)
+            menu = listOf(NAVIGATE_FORWARD, FIND_IN_PAGE, HISTORY, SETTINGS, SWITCH_PROFILE)
         )
 
         /**

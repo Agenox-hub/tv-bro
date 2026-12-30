@@ -8,6 +8,7 @@ import com.phlox.tvwebbrowser.activity.main.SettingsNavigator.Category
 import com.phlox.tvwebbrowser.activity.main.SettingsNavigator.Key
 import com.phlox.tvwebbrowser.activity.main.SettingsNavigator.Row
 import com.phlox.tvwebbrowser.activity.main.SettingsNavigator.Screen
+import com.phlox.tvwebbrowser.browser.HomeShortcut
 import com.phlox.tvwebbrowser.browser.adblock.FilterListCatalog
 import com.phlox.tvwebbrowser.data.FavoritesRepository
 import com.phlox.tvwebbrowser.net.DnsSettings
@@ -53,6 +54,7 @@ class SettingsNavigatorTest {
             homePageLinksMode = linksMode
             homePageUrl = if (mode == Config.HomePageMode.CUSTOM) customUrl ?: Config.HOME_URL_ALIAS else Config.HOME_URL_ALIAS
         }
+        override var homeShortcuts = HomeShortcut.DEFAULTS
         override var homePageBookmarksFolder = FavoritesRepository.HOME_PAGE
         override var supportsHomeChannels = true
         override var channelBookmarks = false
@@ -331,7 +333,7 @@ class SettingsNavigatorTest {
 
     @Test
     fun homePageModeShowsItsOwnRow() {
-        val navigator = navigator(tvUi = true)
+        val navigator = navigator(tvUi = false)
         navigator.show(Category.SEARCH)
         assertTrue(Key.HOME_PAGE_LINKS in keys())
         assertFalse(Key.HOME_PAGE_URL in keys())
@@ -993,9 +995,25 @@ class SettingsNavigatorTest {
     @Test
     fun aGoneHomePageFolderShowsAsTheHomePageOne() {
         store.homePageBookmarksFolder = 99
-        navigator(tvUi = true).show(Category.SEARCH)
+        navigator(tvUi = false).show(Category.SEARCH)
         val folder = row<Row.Choice>(Key.HOME_PAGE_BOOKMARKS_FOLDER)
         assertEquals(SettingsNavigator.HOME_PAGE_FOLDER_OWN, folder.selected)
         assertEquals(2, folder.options.size)
+    }
+
+    @Test
+    fun theCardsOfTheHomeScreenAreSetByNameAndAddress() {
+        val navigator = navigator(tvUi = true)
+        navigator.show(Category.SEARCH)
+        navigator.setText(Key.HOME_SHORTCUT_2_NAME, " Cine ")
+        navigator.setText(Key.HOME_SHORTCUT_2_URL, "example.com/peliculas")
+        assertEquals(HomeShortcut("Cine", "https://example.com/peliculas"), store.homeShortcuts[1])
+        assertEquals(HomeShortcut.DEFAULTS[0], store.homeShortcuts[0])
+        //no web address: the one there was stays
+        navigator.setText(Key.HOME_SHORTCUT_2_URL, "javascript:alert(1)")
+        assertEquals("https://example.com/peliculas", store.homeShortcuts[1].url)
+        //an empty one gives the default card back
+        navigator.setText(Key.HOME_SHORTCUT_2_URL, "")
+        assertEquals(HomeShortcut.DEFAULTS[1], store.homeShortcuts[1])
     }
 }

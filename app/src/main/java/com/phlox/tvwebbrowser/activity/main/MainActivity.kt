@@ -1,5 +1,6 @@
 package com.phlox.tvwebbrowser.activity.main
 
+import com.phlox.tvwebbrowser.browser.PageJumpPolicy
 import android.Manifest
 import android.app.ActivityOptions
 import android.annotation.SuppressLint
@@ -98,6 +99,8 @@ class MainActivity : AppCompatActivity(), BrowserShell.Host {
     companion object {
         private val TAG = MainActivity::class.java.simpleName
         /** The actions of keys that open a panel, a screen or another space: none over a video (see [perform]) */
+        /** No activity of this process has shown the tabs yet */
+        private var coldStart = true
         private val KEY_LOCKED_BY_VIDEO = setOf(BrowserAction.SITE_SETTINGS, BrowserAction.PAGE_VIDEOS,
             BrowserAction.BOOKMARKS, BrowserAction.DOWNLOADS, BrowserAction.BOOKMARK_PAGE, BrowserAction.HISTORY,
             BrowserAction.SEND_TO_TV, BrowserAction.SETTINGS, BrowserAction.INCOGNITO, BrowserAction.SWITCH_PROFILE)
@@ -480,6 +483,15 @@ class MainActivity : AppCompatActivity(), BrowserShell.Host {
                         dialog.dismiss()
                     }
                 }
+                .apply {
+                    //what was blocked last, for the times the user did want to go there
+                    tab.blockedJump?.let { url ->
+                        setNeutralButton(getString(R.string.page_jump_open_s, PageJumpPolicy.nameOf(url))) { _, _ ->
+                            controller.openBlockedJump(tab)
+                            shell.showPage()
+                        }
+                    }
+                }
                 .show()
         }
     }
@@ -758,10 +770,12 @@ class MainActivity : AppCompatActivity(), BrowserShell.Host {
         shell.showBusy(false)
 
         if (intent.data == null) {
-            controller.selectStartTab()
+            //the browser starts at its home screen, as media apps do; a restart of the activity keeps the page
+            controller.selectStartTab(atHome = coldStart && intent.action == Intent.ACTION_MAIN)
         } else {
             handleIntent(intent)
         }
+        coldStart = false
         tabsLoaded = true
         pendingIntent?.let {
             pendingIntent = null
@@ -865,13 +879,14 @@ class MainActivity : AppCompatActivity(), BrowserShell.Host {
             BrowserUiEvent.LocalNetworkPermissionNeeded -> requestLocalNetworkPermission()
             is BrowserUiEvent.OpenInExternalApp ->
                 if (!refusedByProfile(policy.externalApps)) {
-                    TabUiHost.openInExternalApp(this, event.url) { title -> controller.onLinkOpenedInApp(event.url, title) }
+                    askAndOpenIntent(event.url)
                 }
             is BrowserUiEvent.AskToOpenInExternalApp ->
                 if (!refusedByProfile(policy.externalApps)) askUserAndOpenInExternalApp(event.url, event.intent)
             BrowserUiEvent.NoAppToOpenUrl ->
                 Utils.showToast(applicationContext, getString(R.string.err_no_app_to_handle_url))
             is BrowserUiEvent.AskToAllowSite -> askToAllowSite(event.tab, event.url)
+            is BrowserUiEvent.PageJumpBlocked -> if (event.ask) askToFollow(event) else shell.onUiEvent(event)
             else -> shell.onUiEvent(event)
         }
     }
@@ -1123,6 +1138,35 @@ class MainActivity : AppCompatActivity(), BrowserShell.Host {
                 shell.showPage()
             }
         })
+    }
+
+    /** A page (or a kept link) opens an app only when the user agrees; one question at a time */
+    private fun askAndOpenIntent(url: String) {
+        if (openUrlInExternalAppDialog != null) return
+        val app = TabUiHost.appNameOf(this, url) ?: getString(R.string.page_opens_app_other)
+        openUrlInExternalAppDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.page_opens_app_title)
+            .setMessage(getString(R.string.page_opens_app_s, app))
+            .setPositiveButton(R.string.yes) { _, _ ->
+                TabUiHost.openInExternalApp(this, url) { title -> controller.onLinkOpenedInApp(url, title) }
+            }
+            .setNegativeButton(R.string.no, null)
+            .setOnDismissListener { openUrlInExternalAppDialog = null }
+            .show()
+    }
+
+    private var followJumpDialog: AlertDialog? = null
+
+    /** A page that goes to another site by itself, before the user did anything (also a site that moved) */
+    private fun askToFollow(event: BrowserUiEvent.PageJumpBlocked) {
+        if (followJumpDialog != null) return
+        followJumpDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.page_jump_ask_title)
+            .setMessage(getString(R.string.page_jump_ask_s, PageJumpPolicy.nameOf(event.url)))
+            .setPositiveButton(R.string.yes) { _, _ -> controller.openBlockedJump(event.tab) }
+            .setNegativeButton(R.string.no, null)
+            .setOnDismissListener { followJumpDialog = null }
+            .show()
     }
 
     private fun askUserAndOpenInExternalApp(url: String, intent: Intent) {

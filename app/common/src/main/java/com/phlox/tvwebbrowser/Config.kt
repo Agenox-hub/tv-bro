@@ -48,6 +48,9 @@ class Config(val prefs: SharedPreferences, private val credentialsPrefs: SharedP
         const val CURSOR_PHYSICS_PERCENT_MIN = 25
         const val CURSOR_PHYSICS_PERCENT_MAX = 200
         const val CURSOR_POINTER_KEY = "cursor_pointer"
+        /** With the number of the card, from 0 */
+        const val HOME_SHORTCUT_NAME_KEY = "home_shortcut_name_"
+        const val HOME_SHORTCUT_URL_KEY = "home_shortcut_url_"
         const val BAR_FOCUS_KEY = "bar_focus"
         const val BAR_LAYOUT_KEY = "bar_layout"
         const val INCOGNITO_MODE_KEY = "incognito_mode"
@@ -219,6 +222,8 @@ class Config(val prefs: SharedPreferences, private val credentialsPrefs: SharedP
 
     /** What has the focus when the bar of the TV interface opens */
     enum class BarFocus {
+        /** The Home button; the address on the home page itself */
+        HOME,
         /** The address field (as in older versions) */
         ADDRESS,
         /** The Back button */
@@ -360,10 +365,10 @@ class Config(val prefs: SharedPreferences, private val credentialsPrefs: SharedP
             prefs.edit().putString(CURSOR_POINTER_KEY, value.name).apply()
         }
 
-    /** What has the focus when the bar of the TV interface opens ([BarFocus.ADDRESS] by default) */
+    /** What has the focus when the bar of the TV interface opens ([BarFocus.HOME] by default) */
     var barFocus: BarFocus
         get() = prefs.getString(BAR_FOCUS_KEY, null)
-            ?.let { name -> BarFocus.entries.find { it.name == name } } ?: BarFocus.ADDRESS
+            ?.let { name -> BarFocus.entries.find { it.name == name } } ?: BarFocus.HOME
         set(value) {
             prefs.edit().putString(BAR_FOCUS_KEY, value.name).apply()
         }
@@ -429,6 +434,12 @@ class Config(val prefs: SharedPreferences, private val credentialsPrefs: SharedP
         set(value) {
             prefs.edit().putLong(HOME_PAGE_BOOKMARKS_FOLDER_KEY, value).apply()
         }
+
+    /** The cards of the TV home screen (`HomeShortcut` of the app); null while the user did not change them */
+    fun homeShortcutName(index: Int): String? = prefs.getString(HOME_SHORTCUT_NAME_KEY + index, null)
+    fun homeShortcutUrl(index: Int): String? = prefs.getString(HOME_SHORTCUT_URL_KEY + index, null)
+    fun setHomeShortcut(index: Int, name: String, url: String) =
+        prefs.edit().putString(HOME_SHORTCUT_NAME_KEY + index, name).putString(HOME_SHORTCUT_URL_KEY + index, url).apply()
 
     var homePage: String
         get() = prefs.getString(HOME_PAGE_KEY, HOME_URL_ALIAS)!!

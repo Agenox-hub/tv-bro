@@ -50,6 +50,8 @@ class AdBlockServiceTest {
 
     private val easyList = FilterListCatalog.find(FilterListCatalog.EASYLIST)!!.url
     private val easyPrivacy = FilterListCatalog.find(FilterListCatalog.EASYPRIVACY)!!.url
+    private val popups = FilterListCatalog.find(FilterListCatalog.POPUPS)!!.url
+    private val spanish = FilterListCatalog.find("easylistspanish")!!.url
     private val fetcher = FakeFetcher()
     private var time = 1_000_000_000_000L
     private lateinit var dir: File
@@ -64,6 +66,8 @@ class AdBlockServiceTest {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         fetcher.lists[easyList] = "[Adblock Plus 2.0]\n! Title: EasyList\n! Expires: 4 days\n||ads.example.net^\n##.ad\n"
         fetcher.lists[easyPrivacy] = "! Title: EasyPrivacy\n||tracker.example.org^\$third-party\n"
+        fetcher.lists[popups] = "||popads.example.net^\n"
+        fetcher.lists[spanish] = "||anuncios.example.net^\n"
     }
 
     @After
@@ -87,13 +91,14 @@ class AdBlockServiceTest {
         val s = started()
         assertNull(s.engine)
         assertTrue(s.update(force = false))
-        assertEquals(setOf(easyList, easyPrivacy), fetcher.fetched.toSet())
+        assertEquals(setOf(easyList, easyPrivacy, popups, spanish), fetcher.fetched.toSet())
         assertTrue(s.blocks("https://ads.example.net/a.js"))
         assertTrue(s.blocks("https://tracker.example.org/t.js"))
+        assertTrue(s.blocks("https://popads.example.net/p.js"))
         assertTrue(File(dir, AdBlockService.ENGINE_FILE).exists())
         val status = s.status.value
         assertEquals(time, status.lastUpdate)
-        assertEquals(2, status.filters)
+        assertEquals(4, status.filters)
         assertEquals(1, status.lists.first { it.id == FilterListCatalog.EASYLIST }.filters)
         assertFalse(status.updating)
     }
@@ -103,6 +108,17 @@ class AdBlockServiceTest {
         val s = started(language = "ru")
         assertTrue(s.status.value.lists.first { it.id == "ruadlist" }.enabled)
         assertFalse(started(language = "en").status.value.lists.first { it.id == "ruadlist" }.enabled)
+    }
+
+    /** The file of a version without the pop-ups list gets it once; the user can still turn it off */
+    @Test
+    fun usersOfOlderVersionsGetThePopupsListOnce() {
+        val file = File(temp.root, "old.json").apply { writeText("""{"enabled":["easylist"],"customUrl":""}""") }
+        val store = FilterListsStore(file, "en").apply { load() }
+        assertEquals(setOf("easylist", FilterListCatalog.POPUPS), store.enabled.toSet())
+        store.enabled -= FilterListCatalog.POPUPS
+        store.save()
+        assertEquals(setOf("easylist"), FilterListsStore(file, "en").apply { load() }.enabled.toSet())
     }
 
     @Test

@@ -53,19 +53,24 @@ class HomePageLinksTest {
     }
 
     @Test
-    fun firstStartSuggestsBookmarks() = runBlocking {
+    fun theFirstStartAddsNoBookmarks() = runBlocking {
         links.load()
-        assertEquals(8, links.links.value.size)
-        assertTrue(config.initialBookmarksSuggestionsLoaded)
-        assertEquals(8, db.favoritesDao().getHomePageBookmarks().size)
-        assertEquals((0 until 8).toList(), links.links.value.map { it.order })
+        assertTrue(links.links.value.isEmpty())
+        assertTrue(db.favoritesDao().getHomePageBookmarks().isEmpty())
     }
 
     @Test
-    fun suggestionsAreNotRepeatedAfterTheUserRemovedThem() = runBlocking {
+    fun theSitesOlderVersionsAddedGoOnceAndThoseOfTheUserStay() = runBlocking {
         config.initialBookmarksSuggestionsLoaded = true
+        val old = { bookmark("old", 0).apply { url = "https://www.ebay.com/" } }
+        db.favoritesDao().insert(old())
+        db.favoritesDao().insert(bookmark("mine", 1))
         links.load()
-        assertTrue(links.links.value.isEmpty())
+        assertEquals(listOf("mine"), links.links.value.map { it.title })
+        //one the user adds later stays
+        db.favoritesDao().insert(old())
+        links.load()
+        assertEquals(2, links.links.value.size)
     }
 
     @Test

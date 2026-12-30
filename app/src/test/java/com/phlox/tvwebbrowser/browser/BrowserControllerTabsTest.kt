@@ -568,4 +568,17 @@ class BrowserControllerTabsTest {
             config.incognitoMode = false
         }
     }
+
+    /** The launcher opens the home screen: the page of the last session is not loaded first */
+    @Test
+    fun aColdStartShowsTheHomePageInTheLastTab() {
+        val tab = BrowserTab(url = "https://a.com/", title = "A", selected = true)
+        controller.tabsStates.add(tab)
+        controller.selectStartTab(atHome = true)
+        assertEquals(1, controller.tabsStates.size)
+        assertSame(tab, current)
+        assertEquals(Config.HOME_URL_ALIAS, tab.url)
+        assertEquals(listOf(Config.HOME_PAGE_URL), tab.fakeEngine.loadedUrls)
+        assertTrue(controller.currentTabState.value.atHome)
+    }
 }

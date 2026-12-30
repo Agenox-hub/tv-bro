@@ -22,6 +22,10 @@ object HomePageUrl {
         }
     }
 
+    /** The [url] is the built-in home page, over which the TV interface shows its home screen */
+    fun isBuiltIn(url: String?, config: Config): Boolean =
+        url != null && resolve(url, config).startsWith(Config.HOME_PAGE_URL)
+
     /** The [url] of a tab is the home page: the alias it was opened with, or the page the alias loads */
     fun isHomePage(url: String?, config: Config): Boolean {
         if (url == null) return false

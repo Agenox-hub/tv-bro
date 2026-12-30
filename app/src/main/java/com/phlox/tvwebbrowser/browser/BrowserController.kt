@@ -409,13 +409,22 @@ class BrowserController : ActiveModel() {
     /**
      * Opens the tab that was selected last time, or a new tab with the home page if there are no tabs.
      */
-    fun selectStartTab() {
+    fun selectStartTab(atHome: Boolean = false) {
         if (tabsStates.isEmpty()) {
             openInNewTab(config.homePage, 0, navigateImmediately = true)
             return
         }
         //no selected tab may happen in some error states
-        changeTab(tabsStates.firstOrNull { it.selected } ?: tabsStates[0])
+        val tab = tabsStates.firstOrNull { it.selected } ?: tabsStates[0]
+        if (atHome && !tab.isWebEngineCreated) {
+            //the page it had is not loaded first: it stays in the browsing history
+            tab.url = config.homePage
+            tab.title = ""
+            tab.savedState = null
+            tab.wvStateFileName?.let { file -> writes.enqueue { withContext(Dispatchers.IO) { tabFiles.removeFiles(file, null) } } }
+            tab.wvStateFileName = null
+        }
+        changeTab(tab)
     }
 
     /**
@@ -968,6 +977,14 @@ class BrowserController : ActiveModel() {
         publishState()
     }
 
+    /** Goes where the page of the current [tab] was not let go ([BrowserTab.blockedJump]) */
+    fun openBlockedJump(tab: BrowserTab) {
+        val url = tab.blockedJump ?: return
+        if (tab != currentTab.value) return
+        tab.blockedJump = null
+        if (tab.blockedJumpInNewWindow) openInNewTabAfterCurrent(url, true) else navigate(url)
+    }
+
     private fun engineCallback(tab: BrowserTab, host: TabViewHost): WebEngineCallbacks {
         val policies = TabPolicies(tab, this)
         val uiHost = host.uiHost(tab)
@@ -1011,6 +1028,7 @@ class BrowserController : ActiveModel() {
             url = tab.url,
             host = hostNameOf(tab) ?: "",
             title = tab.title,
+            atHome = HomePageUrl.isBuiltIn(tab.pageUrl ?: tab.url, config),
             loading = tab.loading,
             canGoBack = tab.webEngine.canGoBack(),
             canGoForward = tab.webEngine.canGoForward(),
@@ -1138,6 +1156,7 @@ class BrowserController : ActiveModel() {
             if (host != null && host != tab.certificateErrorHost) tab.certificateErrorHost = null
             tab.blockedAds = 0
             tab.blockedPopups = 0
+            tab.blockedJump = null
             tab.loading = true
             //a page that came in the view of another host (going back, a redirect) loads again in its own,
             //once: hosts redirecting to each other by the view must not reload forever. The view is that of the
@@ -1216,6 +1235,15 @@ class BrowserController : ActiveModel() {
             tab.blockedPopups++
             publishState()
             sendUiEvent(BrowserUiEvent.PopupBlocked(newTab))
+        }
+
+        override fun onPageJumpBlocked(url: String, newWindow: Boolean, ask: Boolean) {
+            Log.d(TAG, "onPageJumpBlocked: $url newWindow: $newWindow ask: $ask")
+            tab.blockedPopups++
+            tab.blockedJump = url
+            tab.blockedJumpInNewWindow = newWindow
+            publishState()
+            sendUiEvent(BrowserUiEvent.PageJumpBlocked(tab, url, ask))
         }
 
         /**

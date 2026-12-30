@@ -44,6 +44,9 @@ class BrowserTab(var id: Long = 0,
     val isWebEngineCreated: Boolean get() = webEngineHolder.isInitialized()
     var blockedAds = 0
     var blockedPopups = 0
+    /** Where the page tried to take the user last ([blockedJumpInNewWindow]: in a new window), to open it after all */
+    var blockedJump: String? = null
+    var blockedJumpInNewWindow = false
     /** The tab whose page opened this one (not kept): a blocked popup closes and goes back to it */
     var openerTab: BrowserTab? = null
     /**

@@ -171,6 +171,10 @@ class MyNavigationDelegate(private val webEngine: GeckoWebEngine) : GeckoSession
             callback.onBlockedDialog(true)
             return null
         }
+        if (isWebUrl(uri) && callback.checksWindowAddresses() && callback.shouldBlockWindow(uri, opener, null)) {
+            callback.onPageJumpBlocked(uri, newWindow = true, ask = false)
+            return null
+        }
         //a window of a site the site filter blocks: a tab that loads it as the app does, so it shows the block page
         val siteFilter = WebEngineFactory.siteFilter
         if (siteFilter != null && siteFilter.active && isWebUrl(uri) && siteFilter.check(Uri.parse(uri), true, null) != null) {

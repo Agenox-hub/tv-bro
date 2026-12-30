@@ -513,13 +513,13 @@ class WebViewWebEngine(val tab: BrowserTab) : WebEngine, VirtualCursorSupport, S
             callback?.onReceivedTitle(title)
         }
 
-        override fun requestPermissions(array: Array<String>, geo: Boolean) {
+        override fun requestPermissions(array: Array<String>) {
             callback?.requestPermissions(array) { results ->
                 // no results (the request was cancelled) deny: the page waits for an answer
                 val grantResults = IntArray(array.size) {
                     if (results[array[it]] == true) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
                 }
-                webView?.onPermissionsResult(array, grantResults, geo)
+                webView?.onPermissionsResult(array, grantResults)
             }
         }
 
@@ -595,6 +595,22 @@ class WebViewWebEngine(val tab: BrowserTab) : WebEngine, VirtualCursorSupport, S
 
         override fun onPopupPageBlocked() {
             callback?.onPopupPageBlocked()
+        }
+
+        override fun checksWindowAddresses(): Boolean = callback?.checksWindowAddresses() ?: false
+
+        override fun shouldBlockWindow(url: String, openerUrl: String?, clickedLink: String?): Boolean =
+            callback?.shouldBlockWindow(url, openerUrl, clickedLink) ?: true
+
+        override fun shouldHoldNavigation(url: String, pageUrl: String?, clickedLink: String?): Boolean =
+            callback?.shouldHoldNavigation(url, pageUrl, clickedLink) ?: false
+
+        override fun onPageJumpBlocked(url: String, newWindow: Boolean, ask: Boolean) {
+            callback?.onPageJumpBlocked(url, newWindow, ask)
+        }
+
+        override fun onOpenWindow(url: String) {
+            callback?.onOpenInNewTabRequested(url, true)
         }
 
         override fun onCreateWindow(dialog: Boolean, userGesture: Boolean): WebViewEx? {
