@@ -64,7 +64,7 @@ class SettingsNavigator(
         CLEAR_DATA, ENGINE_DEBUG, HISTORY_RETENTION, ASK_BEFORE_DOWNLOAD, DOWNLOAD_FOLDER, PROXY, PROXY_TYPE, PROXY_HOST, PROXY_PORT, PROXY_USERNAME, PROXY_PASSWORD, DNS, DNS_URL,
         INFO, UPDATE, AUTO_UPDATE, UPDATE_CHANNEL,
         LINK_SOURCE, LINK_SUPPORT, LINK_LICENSE, LINK_PRIVACY, NOTICE,
-        KIDS_ABOUT, KIDS_ENABLE, KIDS_OPEN, KIDS_LOCK_DELAY, KIDS_DOWNLOADS, KIDS_PIN, KIDS_DISABLE, KIDS_DELETE_DATA,
+        VIDEO_LOG, KIDS_ABOUT, KIDS_ENABLE, KIDS_OPEN, KIDS_LOCK_DELAY, KIDS_DOWNLOADS, KIDS_PIN, KIDS_DISABLE, KIDS_DELETE_DATA,
         KIDS_SITE_CATEGORY, KIDS_SITE_LIST, KIDS_UPDATE_SITE_LISTS, KIDS_SITE_LISTS_SOURCE, KIDS_ALLOWED_SITE,
         KIDS_NO_ALLOWED_SITES, KIDS_SITES_MODE, KIDS_ADD_SITE, KIDS_NAME, KIDS_ASK_WHO
     }
@@ -198,6 +198,8 @@ class SettingsNavigator(
         var defaultPlayer: FullscreenPlayer
         /** A hint about a found video that starts to play in the page (TV only) */
         var pageVideoHint: Boolean
+        /** What happened to the last videos ([com.phlox.tvwebbrowser.webengine.VideoLog]); empty for none */
+        val videoLog: String get() = ""
         /** Videos the user starts go fullscreen by themselves */
         var autoFullscreenVideo: Boolean
         /** Videos the user starts play with sound */
@@ -1523,6 +1525,9 @@ class SettingsNavigator(
     private fun aboutSections(): List<Section> {
         val sections = arrayListOf(Section(null, listOf(Row.Info(Key.INFO, string(R.string.web_browser_optimized_for_tvs),
             context.getString(R.string.settings_version_line, store.versionName, store.buildName, store.engineVersion)))))
+        val videoLog = store.videoLog
+        if (videoLog.isNotEmpty()) sections += Section(null,
+            listOf(Row.Info(Key.VIDEO_LOG, string(R.string.settings_video_log), videoLog)))
         if (store.builtInUpdates) {
             val rows = ArrayList<Row>()
             val updates = updates

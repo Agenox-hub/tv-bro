@@ -24,6 +24,7 @@ data class CurrentTabState(
     val canGoBack: Boolean = false,
     val canGoForward: Boolean = false,
     val adBlockEnabled: Boolean = false,
+    val trackersBlocked: Boolean = false,
     val blockedAds: Int = 0,
     val blockedPopups: Int = 0,
     /** Popup blocking of the site, one of HostConfig.POPUP_BLOCK_* */

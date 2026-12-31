@@ -481,11 +481,14 @@ class WebViewWebEngine(val tab: BrowserTab) : WebEngine, VirtualCursorSupport, S
         }
 
         override fun onHideCustomView() {
+            //the page goes on with the keys (removing the view would leave the focus to any other)
+            val hadFocus = fullScreenView?.hasFocus() == true
             if (fullScreenView != null) {
                 cursorLayout?.removeView(fullScreenView)
                 fullScreenView = null
             }
             webView?.visibility = View.VISIBLE
+            if (hadFocus) webView?.requestFocus()
             callback?.onExitFullscreen()
         }
 

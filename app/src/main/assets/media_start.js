@@ -5,7 +5,7 @@
 // ad gets it. A video the user muted stays muted.
 // api: isFullscreen(m), inFullscreen(m) (something already is), askGesture() (the app gives the page a key press, as
 // pages may go fullscreen, and give a video that started without a gesture its sound, only right after one),
-// changed() (report again).
+// changed() (report again), note(text) (a line for the log of videos, VideoLog.kt).
 function tvBroMediaStart(api) {
     var GESTURE_MS = 20000;      // from the click to the play: players load first
     var AFTER_AD_MS = 15000;     // from an ad to the film
@@ -26,6 +26,9 @@ function tvBroMediaStart(api) {
     var soundSince = new WeakMap();  // video -> since when it plays with sound
     var played = new WeakMap();      // video -> the source it played already
     var pausedAt = new WeakMap();
+    var held = null;             // {el, m, box, misses}: what this script put in fullscreen for the video m
+    var watched = null;          // {m, time, frames, still}: the video in fullscreen, for the log
+    var watchTimer = null;
 
     function now() { return performance.now(); }
     function source(m) { return m.currentSrc || 'stream'; }
@@ -100,6 +103,7 @@ function tvBroMediaStart(api) {
 
     function judge(m) {
         var full = api.isFullscreen(m);
+        if (full && m.tagName == 'VIDEO') watch(m);
         if (m !== started && !full) return;
         if (m.paused || m.ended || document.visibilityState != 'visible' || isNaN(m.duration)) return;
         if (isAd(m)) {
@@ -179,17 +183,95 @@ function tvBroMediaStart(api) {
 
     function request(el, m) {
         if (api.inFullscreen(m)) return;
+        var box = m.getBoundingClientRect();
+        function hold(target) { held = { el: target, m: m, box: box, misses: 0 }; }
         var p = el.requestFullscreen();
-        if (p && p.catch) p.catch(function() {
+        if (!p || !p.then) return;
+        p.then(function() { hold(el); }, function() {
             if (el === m) return;
             var again = m.requestFullscreen();
-            if (again && again.catch) again.catch(function() {});
+            if (again && again.then) again.then(function() { hold(m); }, function() {});
         });
+    }
+
+    function isShown(el) {
+        if (!el.isConnected) return false;
+        var r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && el.ownerDocument.defaultView.getComputedStyle(el).visibility != 'hidden';
+    }
+
+    // another video that plays where the one in fullscreen was: players change the element (an intro or an ad, then
+    // the film), and the one in fullscreen would stay there black
+    function successor() {
+        var b = held.box;
+        var list = held.el.ownerDocument.querySelectorAll('video');
+        for (var i = 0; i < list.length; i++) {
+            var n = list[i];
+            if (n === held.m || held.el.contains(n) || n.paused || n.ended || !isShown(n)) continue;
+            var r = n.getBoundingClientRect();
+            var x = r.left + r.width / 2, y = r.top + r.height / 2;
+            if (r.width >= 200 && r.height >= 110 && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) return n;
+        }
+        return null;
+    }
+
+    // only what this script put in fullscreen is taken out of it again
+    function follow() {
+        var doc = held.el.ownerDocument;
+        if (doc.fullscreenElement !== held.el) {
+            held = null;
+            return;
+        }
+        var hidden = !isShown(held.el);
+        var next = hidden || held.m.paused ? successor() : null;
+        // (twice: players hide and pause for a moment when they change the quality)
+        if (!hidden && !next) held.misses = 0;
+        else if (++held.misses >= 2) {
+            held = null;
+            api.note(next ? 'page changed its video element: followed' : 'page hid its video: left fullscreen');
+            // (without another video it may show this one again, after an ad)
+            intent = { until: now() + AFTER_AD_MS, x: null, y: null };
+            started = next;
+            doc.exitFullscreen().then(function() { if (next) judge(next); }, function() {});
+        }
+    }
+
+    function watch(m) {
+        if (!watched || watched.m !== m) watched = { m: m, time: m.currentTime, frames: -1, still: 0 };
+        if (!watchTimer) watchTimer = setInterval(tick, 1000);
+    }
+
+    function tick() {
+        if (held) follow();
+        if (!held && !(watched && api.isFullscreen(watched.m))) {
+            clearInterval(watchTimer);
+            watchTimer = watched = null;
+            return;
+        }
+        var m = watched && watched.m;
+        if (!m || m.paused || !m.getVideoPlaybackQuality) return;
+        // the time goes on and no new pictures come: the decoder or the page, the log tells which
+        var frames = m.getVideoPlaybackQuality().totalVideoFrames;
+        var moves = m.currentTime - watched.time > 0.3;
+        watched.still = moves && frames === watched.frames ? watched.still + 1 : 0;
+        if (watched.still == 4) {
+            api.note('sound without new pictures at ' + Math.round(m.currentTime) + ' s, ' + m.videoWidth + 'x' + m.videoHeight +
+                (isShown(m) ? '' : ', hidden by the page'));
+        }
+        watched.time = m.currentTime;
+        watched.frames = frames;
+    }
+
+    function onError(e) {
+        var m = e.target;
+        if (!m || m.tagName != 'VIDEO' || !m.error || !m.currentSrc) return;
+        api.note('site player error ' + m.error.code + ' ' + String(m.error.message || '').slice(0, 60).replace(/https?:\S+/g, ''));
     }
 
     return {
         listen: function(w) {
             ['click', 'keydown', 'keyup'].forEach(function(type) { w.addEventListener(type, onGesture, true); });
+            w.addEventListener('error', onError, true);
         },
         onMediaEvent: onMediaEvent,
         // a play of the media keys of the remote

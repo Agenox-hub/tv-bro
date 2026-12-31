@@ -87,6 +87,7 @@ import com.phlox.tvwebbrowser.webengine.DownloadRequest
 import com.phlox.tvwebbrowser.webengine.pageVideosSupport
 import com.phlox.tvwebbrowser.webengine.PageVideo
 import com.phlox.tvwebbrowser.webengine.PageVideoMatch
+import com.phlox.tvwebbrowser.webengine.VideoLog
 import com.phlox.tvwebbrowser.profile.ProfileLock
 import com.phlox.tvwebbrowser.profile.ProfilePolicy
 import com.phlox.tvwebbrowser.profile.kidsTitle
@@ -937,6 +938,10 @@ class TvShell(private val host: BrowserShell.Host) : BrowserShell, ActionBar.Cal
     private var media: MediaState? = null
 
     private fun onMediaStateChanged(media: MediaState?) {
+        if (media?.fullscreen == true && (this.media?.fullscreen != true || this.media?.source != media.source)) {
+            VideoLog.add("site player: fullscreen, ${if (media.live) "live" else "${media.duration?.toInt()} s"}" +
+                    (if (media.drm) ", protected" else ""))
+        }
         this.media = media
         videoMode.setMedia(media)
         playerChoice.setMedia(media)
@@ -1171,6 +1176,8 @@ class TvShell(private val host: BrowserShell.Host) : BrowserShell, ActionBar.Cal
     private val sitePanelCallback = object : SiteSettingsView.Callback {
         //the page reloads, the panel stays open with the focus on the row
         override fun toggleAdBlock() = host.toggleSiteAdBlock()
+
+        override fun toggleTrackers() = host.toggleSiteTrackers()
 
         override fun choosePopupBlockLevel() = host.choosePopupBlockLevel()
 

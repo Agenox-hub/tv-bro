@@ -37,6 +37,8 @@ class SiteSettingsView @JvmOverloads constructor(
     interface Callback {
         /** Turns ad blocking of the site on or off; the page reloads */
         fun toggleAdBlock()
+        /** Turns the blocking of trackers of the site on or off; the page reloads */
+        fun toggleTrackers()
         /** Opens the popup blocking levels */
         fun choosePopupBlockLevel()
         /** Opens the choice of the site view, desktop or mobile; the page reloads */
@@ -64,21 +66,22 @@ class SiteSettingsView @JvmOverloads constructor(
     val firstRow: View get() = vb.llAdBlock
 
     /** In the order of the panel */
-    private val rows get() = listOf(vb.llAdBlock, vb.llPopups, vb.llSiteView, vb.llPlayer, vb.llClearData)
-    private val rowIcons get() = listOf(vb.ivAdBlock, vb.ivPopups, vb.ivSiteView, vb.ivPlayer, vb.ivClearData)
-    private val rowTexts get() = listOf(vb.llAdBlockText, vb.llPopupsText, vb.llSiteViewText, vb.llPlayerText,
+    private val rows get() = listOf(vb.llAdBlock, vb.llTrackers, vb.llPopups, vb.llSiteView, vb.llPlayer, vb.llClearData)
+    private val rowIcons get() = listOf(vb.ivAdBlock, vb.ivTrackers, vb.ivPopups, vb.ivSiteView, vb.ivPlayer, vb.ivClearData)
+    private val rowTexts get() = listOf(vb.llAdBlockText, vb.llTrackersText, vb.llPopupsText, vb.llSiteViewText, vb.llPlayerText,
         vb.llClearDataText)
-    private val titles get() = listOf(vb.tvAdBlockTitle, vb.tvPopupsTitle, vb.tvSiteViewTitle, vb.tvPlayerTitle,
+    private val titles get() = listOf(vb.tvAdBlockTitle, vb.tvTrackersTitle, vb.tvPopupsTitle, vb.tvSiteViewTitle, vb.tvPlayerTitle,
         vb.tvClearDataTitle)
-    private val captions get() = listOf(vb.tvAdBlockCount, vb.tvPopupsCount, vb.tvSiteViewCaption, vb.tvPlayerCaption,
+    private val captions get() = listOf(vb.tvAdBlockCount, vb.tvTrackersCaption, vb.tvPopupsCount, vb.tvSiteViewCaption, vb.tvPlayerCaption,
         vb.tvClearDataCaption)
-    private val values get() = listOf(vb.tvAdBlockValue, vb.tvPopupsValue, vb.tvSiteViewValue, vb.tvPlayerValue)
+    private val values get() = listOf(vb.tvAdBlockValue, vb.tvTrackersValue, vb.tvPopupsValue, vb.tvSiteViewValue, vb.tvPlayerValue)
     private val chevrons get() = listOf(vb.ivPopupsChevron, vb.ivSiteViewChevron, vb.ivPlayerChevron)
 
     init {
         orientation = VERTICAL
         clipToOutline = true
         vb.llAdBlock.setOnClickListener { callback?.toggleAdBlock() }
+        vb.llTrackers.setOnClickListener { callback?.toggleTrackers() }
         vb.llPopups.setOnClickListener { callback?.choosePopupBlockLevel() }
         vb.llSiteView.setOnClickListener { callback?.chooseSiteView() }
         vb.llPlayer.setOnClickListener { callback?.chooseSitePlayer() }
@@ -100,6 +103,7 @@ class SiteSettingsView @JvmOverloads constructor(
         vb.tvAdBlockValue.setText(if (state.adBlockEnabled) R.string.state_on else R.string.state_off)
         vb.tvAdBlockCount.text = resources.getQuantityString(R.plurals.blocked_on_page,
             state.blockedAds, state.blockedAds)
+        vb.tvTrackersValue.setText(if (state.trackersBlocked) R.string.state_on else R.string.state_off)
         vb.tvPopupsValue.text = resources.getStringArray(R.array.popup_blocking_level_short)
             .getOrElse(state.popupBlockLevel) { "" }
         vb.tvPopupsCount.text = resources.getQuantityString(R.plurals.blocked_on_page,

@@ -15,6 +15,7 @@ import com.phlox.tvwebbrowser.webengine.HlsPlaylists
 import com.phlox.tvwebbrowser.webengine.MediaFrames
 import com.phlox.tvwebbrowser.webengine.MediaReports
 import com.phlox.tvwebbrowser.webengine.PageVideoMatch
+import com.phlox.tvwebbrowser.webengine.VideoLog
 import com.phlox.tvwebbrowser.webengine.MediaSource
 import com.phlox.tvwebbrowser.webengine.MediaState
 import com.phlox.tvwebbrowser.webengine.PageVideo
@@ -81,6 +82,10 @@ internal class WebViewMediaControls(private val webView: WebView, private val co
             giveGesture()
             return
         }
+        if (json.has("note")) {
+            VideoLog.add(json.optString("note"))
+            return
+        }
         if (json.has("videos")) {
             onVideosChanged(videos.onFrameVideos(frame, PageVideoReports.parse(json)))
             playlists.read(videos.unclearStreams())
@@ -104,8 +109,9 @@ internal class WebViewMediaControls(private val webView: WebView, private val co
 
     /**
      * The video the user started comes after an ad or a long load (or OK asks for its sound): Chromium lets the page
-     * go fullscreen, and give a video that started without a gesture its sound, only right after a key press, so it gets one that does nothing (the script keeps it from the page). Only the page shown
-     * that has the focus: not under the bar, a panel or a screen.
+     * go fullscreen, and give a video that started without a gesture its sound, only right after a key press, so
+     * it gets one that does nothing (the script keeps it from the page). Only the page shown that has the focus: not
+     * under the bar, a panel or a screen.
      */
     private fun giveGesture() {
         //WebView takes the keys of a page in fullscreen in the view it gives for it

@@ -14,6 +14,12 @@ interface HostsDao {
         val adblock: Boolean
     )
 
+    /** The trackers blocking setting of a host that has one */
+    data class TrackersSetting(
+        @ColumnInfo(name = "host_name") val hostName: String,
+        val trackers: Boolean
+    )
+
     /** The site view setting of a host that has one */
     data class SiteViewSetting(
         @ColumnInfo(name = "host_name") val hostName: String,
@@ -47,6 +53,9 @@ interface HostsDao {
     @Query("SELECT host_name, adblock FROM hosts WHERE adblock IS NOT NULL")
     suspend fun adBlockSettings(): List<AdBlockSetting>
 
+    @Query("SELECT host_name, trackers FROM hosts WHERE trackers IS NOT NULL")
+    suspend fun trackersSettings(): List<TrackersSetting>
+
     @Query("SELECT host_name, desktop_view FROM hosts WHERE desktop_view IS NOT NULL")
     suspend fun siteViewSettings(): List<SiteViewSetting>
 
@@ -72,7 +81,7 @@ interface HostsDao {
     suspend fun insertIfAbsent(item: HostConfig): Long
 
     /** What the user set for each site; the favicons and the sites allowed in the kids profile stay */
-    @Query("UPDATE hosts SET popup_block_level = NULL, adblock = NULL, desktop_view = NULL, built_in_player = NULL, " +
+    @Query("UPDATE hosts SET popup_block_level = NULL, adblock = NULL, trackers = NULL, desktop_view = NULL, built_in_player = NULL, " +
             "page_zoom = NULL")
     suspend fun resetSiteSettings()
 
@@ -84,6 +93,9 @@ interface HostsDao {
 
     @Query("UPDATE hosts SET adblock = :adblock WHERE host_name = :host")
     suspend fun updateAdBlock(host: String, adblock: Boolean?)
+
+    @Query("UPDATE hosts SET trackers = :trackers WHERE host_name = :host")
+    suspend fun updateTrackers(host: String, trackers: Boolean?)
 
     @Query("UPDATE hosts SET desktop_view = :siteView WHERE host_name = :host")
     suspend fun updateSiteView(host: String, siteView: Int?)
@@ -110,6 +122,12 @@ interface HostsDao {
     suspend fun setAdBlock(host: String, adblock: Boolean?) {
         insertIfAbsent(HostConfig(host))
         updateAdBlock(host, adblock)
+    }
+
+    @Transaction
+    suspend fun setTrackers(host: String, trackers: Boolean?) {
+        insertIfAbsent(HostConfig(host))
+        updateTrackers(host, trackers)
     }
 
     @Transaction

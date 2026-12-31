@@ -192,7 +192,8 @@ function tvBroWatchMedia(send, frames) {
             return parentFullscreen || !!fullscreenOf(m) || !!(document.fullscreenElement || document.webkitFullscreenElement);
         },
         askGesture: function() { if (send) send(JSON.stringify({gesture: true})); },
-        changed: function() { if (send) report(); }
+        changed: function() { if (send) report(); },
+        note: function(text) { if (send) send(JSON.stringify({note: text})); }
     });
 
     function post(state) {

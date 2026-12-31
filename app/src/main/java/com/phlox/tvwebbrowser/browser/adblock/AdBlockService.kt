@@ -250,7 +250,9 @@ class AdBlockService(
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
             val compiler = FilterCompiler()
             for (source in sources) {
-                val stats = listFile(source.id).bufferedReader().useLines { compiler.addList(it) }
+                val stats = listFile(source.id).bufferedReader().useLines {
+                    compiler.addList(it, trackers = source.id == FilterListCatalog.EASYPRIVACY)
+                }
                 val meta = store.meta(source.id)
                 meta.filters = stats.network
                 meta.skipped = stats.skippedTotal

@@ -469,6 +469,11 @@ class MainActivity : AppCompatActivity(), BrowserShell.Host {
         controller.setSiteAdBlock(tab, !controller.currentTabState.value.adBlockEnabled)
     }
 
+    override fun toggleSiteTrackers() {
+        val tab = controller.currentTab.value ?: return
+        controller.setSiteTrackers(tab, !controller.currentTabState.value.trackersBlocked)
+    }
+
     override fun choosePopupBlockLevel() {
         lifecycleScope.launch {
             val tab = controller.currentTab.value ?: return@launch

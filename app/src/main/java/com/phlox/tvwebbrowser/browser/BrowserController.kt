@@ -619,9 +619,26 @@ class BrowserController : ActiveModel() {
     fun setSiteAdBlock(tab: BrowserTab, enabled: Boolean): Job? {
         val host = hostNameOf(tab) ?: return null
         val setting = if (enabled == config.adBlockEnabled) null else enabled
+        return writeBlocking(tab) { hostConfigs.setAdBlock(host, setting) }
+    }
+
+    /** Whether trackers are blocked on the tab's current host, as [isAdBlockEnabled] */
+    fun isTrackersBlockEnabled(tab: BrowserTab): Boolean {
+        val host = hostNameOf(tab) ?: return config.adBlockEnabled
+        return hostConfigs.trackersSetting(host) ?: config.adBlockEnabled
+    }
+
+    /** Turns trackers blocking on or off for the tab's current host, as [setSiteAdBlock] */
+    fun setSiteTrackers(tab: BrowserTab, enabled: Boolean): Job? {
+        val host = hostNameOf(tab) ?: return null
+        val setting = if (enabled == config.adBlockEnabled) null else enabled
+        return writeBlocking(tab) { hostConfigs.setTrackers(host, setting) }
+    }
+
+    private fun writeBlocking(tab: BrowserTab, set: suspend () -> Unit): Job {
         //the in-memory setting changes right away (the scope dispatches immediately on the main thread),
         //the write is not cancelled with the model
-        val write = TVBro.container.appScope.launch { hostConfigs.setAdBlock(host, setting) }
+        val write = TVBro.container.appScope.launch { set() }
         if (tab.isWebEngineCreated && tab == currentTab.value) {
             tab.webEngine.reload()
         }
@@ -1033,6 +1050,7 @@ class BrowserController : ActiveModel() {
             canGoBack = tab.webEngine.canGoBack(),
             canGoForward = tab.webEngine.canGoForward(),
             adBlockEnabled = isAdBlockEnabled(tab),
+            trackersBlocked = isTrackersBlockEnabled(tab),
             blockedAds = tab.blockedAds,
             blockedPopups = tab.blockedPopups,
             popupBlockLevel = findHostConfig(tab)?.popupBlockLevel ?: HostConfig.DEFAULT_BLOCK_POPUPS_VALUE,
@@ -1221,7 +1239,7 @@ class BrowserController : ActiveModel() {
 
         override fun onBlockedAd(uri: String) {
             //the engine may still report requests blocked before the setting changed
-            if (!policies.isAdBlockingEnabled()) return
+            if (!policies.isAdBlockingEnabled() && !isTrackersBlockEnabled(tab)) return
             tab.blockedAds++
             publishState()
         }

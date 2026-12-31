@@ -18,7 +18,7 @@ import java.util.zip.CRC32
  */
 internal object EngineFile {
     /** Raise it whenever what is written changes: older files are compiled again from the lists */
-    const val FORMAT_VERSION = 3
+    const val FORMAT_VERSION = 4
     private const val MAGIC = 0x41425654 // "TVBA" in little-endian bytes
     private const val HEADER_SIZE = 32
     private const val KIND_BYTES = 1
@@ -34,7 +34,7 @@ internal object EngineFile {
     const val DOMAIN_HASHES = 7
     const val REGEX_IDS = 8
     const val REGEX_LITERALS = 9
-    /** Small numbers: the count of page blocking filters */
+    /** Small numbers: the count of page blocking filters, the range of ids of the filters against trackers */
     const val INFO = 10
     /** The arrays of an [IndexTable] ([IndexTable.arrays]) */
     const val TABLE_ARRAYS = 7

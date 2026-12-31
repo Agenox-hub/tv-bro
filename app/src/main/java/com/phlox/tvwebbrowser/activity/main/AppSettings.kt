@@ -351,6 +351,7 @@ class AppSettingsStore(
             config.matchFrameRate = value
         }
     override var pageVideoHint: Boolean by config::pageVideoHint
+    override val videoLog: String get() = com.phlox.tvwebbrowser.webengine.VideoLog.text
     override var autoFullscreenVideo: Boolean by config::autoFullscreenVideo
     override var videoSound: Boolean by config::videoSound
     override var askBeforeDownload: Boolean by config::askBeforeDownload

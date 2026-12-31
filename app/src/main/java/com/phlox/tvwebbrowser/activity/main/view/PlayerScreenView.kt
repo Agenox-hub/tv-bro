@@ -43,6 +43,7 @@ import com.phlox.tvwebbrowser.player.WatchPositions
 import com.phlox.tvwebbrowser.utils.ExternalVideoPlayer
 import com.phlox.tvwebbrowser.webengine.MediaCommand
 import com.phlox.tvwebbrowser.webengine.PageVideo
+import com.phlox.tvwebbrowser.webengine.VideoLog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -220,6 +221,7 @@ class PlayerScreenView @JvmOverloads constructor(
         player.open(video, callback.cookies(video.url), startPosition, ownFrameRate = matchFrameRate)
         if (muted) player.muted = true
         start.open(watch = auto)
+        VideoLog.add("app player: opened${if (auto) " by itself" else ""}, ${video.kind}")
         scheduleStartCheck()
         bindPlayer()
     }
@@ -350,6 +352,7 @@ class PlayerScreenView @JvmOverloads constructor(
     /** Closes the player; the page does with its video what [exit] says */
     fun close(exit: Exit = Exit.CLOSED) {
         if (!isOpen) return
+        VideoLog.add("app player: closed, $exit")
         //where the page goes on with its video (the state is gone with the player)
         val position = if (pageMedia) player.state.value?.media?.positionAt(SystemClock.elapsedRealtime()) else null
         vb.vPanel.close()
@@ -408,6 +411,7 @@ class PlayerScreenView @JvmOverloads constructor(
 
     private fun render(state: NativePlayer.State?) {
         if (state == null) return
+        state.error?.let { VideoLog.add("app player: ${it.errorCodeName}") }
         if (start.check(state.firstFrame, state.error != null)) {
             //the rules opened it: the page plays the video on, no error is shown
             close(Exit.FAILED)
@@ -428,6 +432,7 @@ class PlayerScreenView @JvmOverloads constructor(
         }
         if (state.videoHeight != captionHeight) {
             captionHeight = state.videoHeight
+            VideoLog.add("app player: picture ${state.videoHeight}p")
             vb.vOsd.setInfo(title, caption(state.video, state.videoHeight, site))
         }
         if (matchFrameRate) frameRates.request(state.frameRate)

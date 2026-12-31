@@ -23,6 +23,7 @@ class HostConfigRepository(private val dao: HostsDao) {
      * threads when requests start, before a config of the page's host could be loaded, so all are in memory.
      */
     private val adBlockSettings = ConcurrentHashMap<String, Boolean>()
+    private val trackersSettings = ConcurrentHashMap<String, Boolean>()
     private val siteViewSettings = ConcurrentHashMap<String, SiteView>()
     /** The player of fullscreen videos: decided on the main thread when a video goes fullscreen, so in memory too */
     private val playerSettings = ConcurrentHashMap<String, FullscreenPlayer>()
@@ -58,6 +59,7 @@ class HostConfigRepository(private val dao: HostsDao) {
         if (siteSettingsLoaded) return
         //settings changed while loading are newer
         dao.adBlockSettings().forEach { adBlockSettings.putIfAbsent(it.hostName, it.adblock) }
+        dao.trackersSettings().forEach { trackersSettings.putIfAbsent(it.hostName, it.trackers) }
         dao.siteViewSettings().forEach { setting ->
             //a view of a newer version is no setting
             SiteView.ofCode(setting.siteView)?.let { siteViewSettings.putIfAbsent(setting.hostName, it) }
@@ -83,6 +85,16 @@ class HostConfigRepository(private val dao: HostsDao) {
     suspend fun setAdBlock(host: String, adblock: Boolean?) {
         if (adblock == null) adBlockSettings.remove(host) else adBlockSettings[host] = adblock
         dao.setAdBlock(host, adblock)
+        reload(host)
+    }
+
+    /** The trackers blocking setting of the host, as [adBlockSetting] */
+    fun trackersSetting(host: String): Boolean? = trackersSettings[host]
+
+    /** Sets the trackers blocking of the host, as [setAdBlock] */
+    suspend fun setTrackers(host: String, trackers: Boolean?) {
+        if (trackers == null) trackersSettings.remove(host) else trackersSettings[host] = trackers
+        dao.setTrackers(host, trackers)
         reload(host)
     }
 
@@ -163,6 +175,7 @@ class HostConfigRepository(private val dao: HostsDao) {
     suspend fun resetSiteSettings() {
         dao.resetSiteSettings()
         adBlockSettings.clear()
+        trackersSettings.clear()
         siteViewSettings.clear()
         playerSettings.clear()
         pageZoomSettings.clear()

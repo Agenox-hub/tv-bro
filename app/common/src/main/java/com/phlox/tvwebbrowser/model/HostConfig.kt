@@ -20,6 +20,8 @@ class HostConfig(
     var favicon: String? = null
     /** Ads blocking on this host; null if it follows the global setting */
     var adblock: Boolean? = null
+    /** Trackers blocking on this host; null if it follows the global setting (the one of the ads) */
+    var trackers: Boolean? = null
     /**
      * The view pages of this host load in, the [com.phlox.tvwebbrowser.webengine.SiteView.code] (the column kept
      * its name of when it was true for desktop and false for mobile); null if it follows the default

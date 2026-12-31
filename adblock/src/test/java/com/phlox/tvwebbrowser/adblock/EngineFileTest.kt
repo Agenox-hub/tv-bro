@@ -147,4 +147,21 @@ class EngineFileTest {
         threads.forEach { it.join() }
         failures.get()?.let { throw it }
     }
+
+    @Test
+    fun theGroupsOfFiltersAreKept() {
+        val compiler = FilterCompiler()
+        compiler.addList(sequenceOf("||ads.example^"))
+        compiler.addList(sequenceOf("||stats.example^"), trackers = true)
+        compiler.addList(sequenceOf("||pops.example^"))
+        val file = java.io.File.createTempFile("engine", ".bin")
+        compiler.build(TestPsl.psl).writeTo(file)
+        val engine = FilterEngine.load(file, TestPsl.psl)
+        file.delete()
+        fun blocked(host: String, groups: Int) = engine.match("https://$host/a", host, "https://site.com/", "site.com",
+            ResourceType.SCRIPT, groups) == MatchResult.BLOCK
+        assertEquals(listOf(true, false, true), listOf("ads.example", "stats.example", "pops.example").map { blocked(it, FilterGroups.ADS) })
+        assertEquals(listOf(false, true, false), listOf("ads.example", "stats.example", "pops.example").map { blocked(it, FilterGroups.TRACKERS) })
+        assertEquals(listOf(true, true, true), listOf("ads.example", "stats.example", "pops.example").map { blocked(it, FilterGroups.ALL) })
+    }
 }

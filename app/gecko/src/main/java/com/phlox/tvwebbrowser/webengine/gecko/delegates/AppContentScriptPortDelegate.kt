@@ -8,6 +8,7 @@ import android.util.Log
 import com.phlox.tvwebbrowser.AppContext
 import com.phlox.tvwebbrowser.webengine.MediaCommand
 import com.phlox.tvwebbrowser.webengine.MediaReports
+import com.phlox.tvwebbrowser.webengine.VideoLog
 import com.phlox.tvwebbrowser.webengine.PageZoom
 import com.phlox.tvwebbrowser.webengine.PageVideoReports
 import com.phlox.tvwebbrowser.webengine.WebEngineFactory
@@ -45,6 +46,7 @@ class AppContentScriptPortDelegate(val port: WebExtension.Port, val webEngine: G
                 json.optDouble("visualZoom").takeIf { it > 0 })
             //the background script blocked a request of this tab
             json.has("blockedUrl") -> webEngine.callback?.onBlockedAd(json.getString("blockedUrl"))
+            json.has("note") -> VideoLog.add(json.optString("note"))
             json.has("videos") -> webEngine.onFrameVideos(port, PageVideoReports.parse(json))
             MediaReports.isReport(json) -> webEngine.onFrameMedia(port, MediaReports.parse(json, SystemClock.elapsedRealtime()),
                 MediaReports.source(json))

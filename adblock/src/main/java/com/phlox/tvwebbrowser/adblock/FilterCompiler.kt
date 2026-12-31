@@ -49,15 +49,27 @@ class FilterCompiler(private val keepTexts: Boolean = false) {
 
     val filterCount: Int get() = flags.size
 
-    /** Parses and adds the filters of a list, line by line */
-    fun addList(lines: Sequence<String>): ParseStats {
+    private var trackersFrom = 0
+    private var trackersUntil = 0
+
+    /**
+     * Parses and adds the filters of a list, line by line; [trackers]: it is a list against trackers
+     * ([FilterGroups]; such lists come one after another)
+     */
+    fun addList(lines: Sequence<String>, trackers: Boolean = false): ParseStats {
         val parser = FilterParser()
-        return parser.parseList(lines) {
+        if (trackers) {
+            if (trackersUntil == 0) trackersFrom = filterCount
+            else require(trackersUntil == filterCount) { "the lists against trackers come one after another" }
+        }
+        val stats = parser.parseList(lines) {
             when (it) {
                 is NetworkFilter -> add(it)
                 is CosmeticFilter -> cosmetics.add(it)
             }
         }
+        if (trackers) trackersUntil = filterCount
+        return stats
     }
 
     fun add(filter: NetworkFilter) {
@@ -197,6 +209,7 @@ class FilterCompiler(private val keepTexts: Boolean = false) {
                 val f = flagArray[it]
                 f and FilterFlags.EXCEPTION == 0 && f and ResourceType.DOCUMENT != 0
             },
+            trackersFrom = trackersFrom, trackersUntil = trackersUntil,
             cosmetics = cosmetics.build(), fingerprint = fingerprint,
             createdAt = System.currentTimeMillis(), texts = texts?.toTypedArray(),
         )
@@ -233,7 +246,7 @@ class FilterCompiler(private val keepTexts: Boolean = false) {
          * Raise it whenever the compiler gives other arrays for the same lists (the parser too): apps mix it
          * into the fingerprint of their lists, so an engine file of an older compiler is built again.
          */
-        const val VERSION = 6
+        const val VERSION = 7
 
         private const val KEY_NONE = 0
         private const val KEY_HOST = 1

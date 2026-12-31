@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-The settings of the site of the current page: its host and connection, ad blocking, pop-up blocking
+The settings of the site of the current page: its host and connection, ad blocking, tracker blocking, pop-up blocking
 and the site view, and apart at the bottom Clear site data. SiteSettingsView sizes and shows its parts
 by its variant (the TV site panel, the phone site sheet, the site section of the phone menu sheet).
 In the TV site panel the focus does not leave its rows.
@@ -135,7 +135,7 @@ In the TV site panel the focus does not leave its rows.
         style="@style/Widget.TVBro.PanelRow"
         android:id="@+id/llAdBlock"
         android:nextFocusUp="@+id/llAdBlock"
-        android:nextFocusDown="@+id/llPopups"
+        android:nextFocusDown="@+id/llTrackers"
         android:nextFocusLeft="@+id/llAdBlock"
         android:nextFocusRight="@+id/llAdBlock">
 
@@ -185,8 +185,60 @@ In the TV site panel the focus does not leave its rows.
 
     <LinearLayout
         style="@style/Widget.TVBro.PanelRow"
-        android:id="@+id/llPopups"
+        android:id="@+id/llTrackers"
         android:nextFocusUp="@+id/llAdBlock"
+        android:nextFocusDown="@+id/llPopups"
+        android:nextFocusLeft="@+id/llTrackers"
+        android:nextFocusRight="@+id/llTrackers">
+
+      <ImageView
+          style="@style/Widget.TVBro.MenuIcon"
+          android:id="@+id/ivTrackers"
+          android:src="@drawable/ic_trackers" />
+
+      <LinearLayout
+          android:id="@+id/llTrackersText"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:layout_marginStart="@dimen/ds_panel_icon_text"
+          android:orientation="vertical">
+
+        <TextView
+            style="@style/Widget.TVBro.Text.MenuItem"
+            android:id="@+id/tvTrackersTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="?attr/tbColorDsInk"
+            android:text="@string/trackers" />
+
+        <TextView
+            style="@style/Widget.TVBro.Text.MenuCaption"
+            android:id="@+id/tvTrackersCaption"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="?attr/tbColorDsInk"
+            android:singleLine="true"
+            android:text="@string/trackers_caption" />
+      </LinearLayout>
+
+      <TextView
+          style="@style/Widget.TVBro.Text.MenuItem"
+          android:id="@+id/tvTrackersValue"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/ds_panel_icon_text"
+          android:fontFamily="sans-serif-medium"
+          android:textColor="?attr/tbColorDsInk"
+          tools:text="@string/state_on" />
+    </LinearLayout>
+
+    <View style="@style/Widget.TVBro.MenuSeparator" />
+
+    <LinearLayout
+        style="@style/Widget.TVBro.PanelRow"
+        android:id="@+id/llPopups"
+        android:nextFocusUp="@+id/llTrackers"
         android:nextFocusDown="@+id/llSiteView"
         android:nextFocusLeft="@+id/llPopups"
         android:nextFocusRight="@+id/llPopups">

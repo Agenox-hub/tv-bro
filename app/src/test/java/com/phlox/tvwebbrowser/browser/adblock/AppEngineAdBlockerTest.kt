@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.phlox.tvwebbrowser.AppContext
 import com.phlox.tvwebbrowser.Config
 import com.phlox.tvwebbrowser.TVBro
+import com.phlox.tvwebbrowser.model.HostConfig
 import com.phlox.tvwebbrowser.adblock.psl.PublicSuffixList
 import com.phlox.tvwebbrowser.singleton.AppDatabase
 import kotlinx.coroutines.CoroutineScope
@@ -47,7 +48,7 @@ class AppEngineAdBlockerTest {
             "||pop.example^\$popup,third-party",
             "site.com##.site-ad", "##.ad-box", "##[data-ad]",
         ).joinToString("\n")
-        fetcher.lists[FilterListCatalog.find(FilterListCatalog.EASYPRIVACY)!!.url] = "! none\n"
+        fetcher.lists[FilterListCatalog.find(FilterListCatalog.EASYPRIVACY)!!.url] = "||stats.example^\n@@||ads.example.net/ok.js\n"
         val psl = PublicSuffixList.load(RuntimeEnvironment.getApplication().assets.open("adblock/psl.txt").use { it.readBytes() })
         val service = AdBlockService(File(temp.root, "adblock"), scope, config, { psl }, fetcher)
         runBlocking {
@@ -162,11 +163,13 @@ class AppEngineAdBlockerTest {
         assertTrue(navigation("https://bad.example/"))
         assertFalse(navigation("https://img.example.net/"))
         assertFalse(navigation("https://cdn.example.org/"))
-        //not from the home page, and not where ads are shown
+        //not from the home page
         assertFalse(navigation("https://ads.example.net/", page = Config.HOME_PAGE_URL))
         runBlocking { TVBro.container.data.hostConfigs.setAdBlock("site.com", false) }
+        //where ads are shown too: the popup blocking of the site decides
+        assertTrue(navigation("https://ads.example.net/"))
+        runBlocking { TVBro.container.data.hostConfigs.setPopupBlockLevel("site.com", HostConfig.POPUP_BLOCK_NONE) }
         assertFalse(navigation("https://ads.example.net/"))
-        assertTrue(navigation("https://ads.example.net/", page = "https://other.com/"))
     }
 
     private fun popup(url: String, opener: String? = "https://site.com/") =
@@ -187,12 +190,32 @@ class AppEngineAdBlockerTest {
     }
 
     @Test
-    fun popupsFollowTheSettingOfTheOpener() {
+    fun popupsFollowThePopupBlockingOfTheOpenerAndNotTheAds() {
         runBlocking { TVBro.container.data.hostConfigs.setAdBlock("site.com", false) }
+        assertTrue(popup("https://pop.example/go"))
+        runBlocking { TVBro.container.data.hostConfigs.setPopupBlockLevel("site.com", HostConfig.POPUP_BLOCK_DIALOGS) }
         assertFalse(popup("https://pop.example/go"))
         assertTrue(popup("https://pop.example/go", opener = "https://other.com/"))
         assertFalse(popup("https://pop.example/go", opener = Config.HOME_PAGE_URL))
         config.adBlockEnabled = false
-        assertFalse(popup("https://pop.example/go", opener = "https://other.com/"))
+        assertTrue(popup("https://pop.example/go", opener = "https://other.com/"))
+    }
+
+    @Test
+    fun adsAndTrackersAreSettingsOfTheirOwn() {
+        val hosts = TVBro.container.data.hostConfigs
+        assertTrue(webView("https://stats.example/a.js"))
+        //an exception of any list applies
+        assertFalse(webView("https://ads.example.net/ok.js"))
+        runBlocking { hosts.setAdBlock("site.com", false) }
+        assertFalse(webView("https://ads.example.net/a.js"))
+        assertTrue(webView("https://stats.example/a.js"))
+        runBlocking {
+            hosts.setAdBlock("site.com", null)
+            hosts.setTrackers("site.com", false)
+        }
+        assertTrue(webView("https://ads.example.net/a.js"))
+        assertFalse(webView("https://stats.example/a.js"))
+        assertTrue(webView("https://stats.example/a.js", page = "https://other.com/"))
     }
 }

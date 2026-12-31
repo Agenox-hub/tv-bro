@@ -202,6 +202,11 @@
     <string name="connection_http_reason">Others on the network can see or change what you send and receive here. Don\'t enter passwords or payment details.</string>
     <string name="connection_certificate_reason">The certificate of this site is not valid, so it may not be the site it claims to be. Don\'t enter passwords or payment details.</string>
     <string name="ad_blocking">Ad blocking</string>
+    <!-- a row of the site panel: On or Off -->
+    <string name="trackers">Trackers</string>
+    <string name="trackers_caption">Statistics and profiling scripts</string>
+    <!-- Settings, About: technical lines about the last videos -->
+    <string name="settings_video_log">Last videos</string>
     <string name="popups">Pop-ups</string>
     <string name="state_on">On</string>
     <string name="state_off">Off</string>

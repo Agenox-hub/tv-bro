@@ -277,6 +277,11 @@
     <string name="connection_http_reason">Otras personas de la red pueden ver o cambiar lo que envías y recibes aquí. No introduzcas contraseñas ni datos de pago.</string>
     <string name="connection_certificate_reason">El certificado de este sitio no es válido, así que puede que no sea el sitio que dice ser. No introduzcas contraseñas ni datos de pago.</string>
     <string name="ad_blocking">Bloqueo de anuncios</string>
+    <!-- a row of the site panel: On or Off -->
+    <string name="trackers">Rastreadores</string>
+    <string name="trackers_caption">Estadísticas y seguimiento</string>
+    <!-- Settings, About: technical lines about the last videos -->
+    <string name="settings_video_log">Últimos vídeos (diagnóstico)</string>
     <string name="popups">Ventanas emergentes</string>
     <string name="state_on">Activado</string>
     <string name="state_off">Desactivado</string>

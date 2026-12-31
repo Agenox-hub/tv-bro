@@ -51,6 +51,9 @@ class FilterEngine internal constructor(
     private val psl: PublicSuffixList,
     /** Blocking filters for pages themselves (`$document`) */
     private val pageBlockingFilters: Int,
+    /** The ids of the filters of the lists against trackers: from the first to before the second ([FilterGroups]) */
+    private val trackersFrom: Int,
+    private val trackersUntil: Int,
     private val cosmetics: CosmeticIndex,
     /** Of the lists it was compiled from, given by the app (see [FilterCompiler.build]) */
     val fingerprint: Long,
@@ -215,10 +218,12 @@ class FilterEngine internal constructor(
      * @param pageUrl the url of the page (or frame) that made it; null if not known
      * @param pageHost the host of [pageUrl]
      * @param types its [ResourceType], or the types it may be when the engine does not tell
+     * @param groups the [FilterGroups] that block; the exceptions of all lists apply
      * @return a [MatchResult]
      */
-    fun match(url: String, host: String, pageUrl: String?, pageHost: String?, types: Int): Int = try {
-        matchFilter(url, host, pageUrl, pageHost, types).let { if (it == NO_FILTER) MatchResult.NONE else resultOf(it) }
+    fun match(url: String, host: String, pageUrl: String?, pageHost: String?, types: Int,
+              groups: Int = FilterGroups.ALL): Int = try {
+        matchFilter(url, host, pageUrl, pageHost, types, groups).let { if (it == NO_FILTER) MatchResult.NONE else resultOf(it) }
     } catch (e: RuntimeException) {
         //never crash the thread of the web engine: a damaged engine blocks nothing
         errorCount.incrementAndGet()
@@ -233,11 +238,12 @@ class FilterEngine internal constructor(
      * The id of the filter that decides about the request (as [match]), [NO_FILTER] if none does; a page
      * exception gives [PAGE_EXCEPTION]. For debugging: [filterText].
      */
-    fun matchFilter(url: String, host: String, pageUrl: String?, pageHost: String?, types: Int): Int {
+    fun matchFilter(url: String, host: String, pageUrl: String?, pageHost: String?, types: Int,
+                    groups: Int = FilterGroups.ALL): Int {
         val s = scratch.get()!!
         s.prepare(url, host, pageHost)
         //most requests match nothing: the page and the exceptions are asked only for a block
-        val block = find(s, tables[Tables.BLOCK], types)
+        val block = findBlocking(s, tables[Tables.BLOCK], types, groups)
         if (block < 0) return NO_FILTER
         if (pageUrl != null && pageHost != null && tables[Tables.PAGE].filterCount > 0 &&
             pageExceptions(s.page, pageUrl, pageHost) and ResourceType.DOCUMENT != 0) {
@@ -247,7 +253,7 @@ class FilterEngine internal constructor(
         val allow = find(s, tables[Tables.ALLOW], types)
         if (allow < 0) return block
         //an important filter overrides the exception
-        val important = find(s, tables[Tables.IMPORTANT], types)
+        val important = findBlocking(s, tables[Tables.IMPORTANT], types, groups)
         return if (important >= 0) important else allow
     }
 
@@ -342,6 +348,14 @@ class FilterEngine internal constructor(
     /** The first filter of the [table] matching the prepared request, -1 if none */
     private fun find(s: Scratch, table: IndexTable, types: Int): Int =
         findWhere(s, table) { _, f -> f and types and FilterFlags.TYPES != 0 }
+
+    /** As [find], of the filters of the [groups] only */
+    private fun findBlocking(s: Scratch, table: IndexTable, types: Int, groups: Int): Int =
+        if (groups == FilterGroups.ALL) find(s, table, types) else findWhere(s, table) { id, f ->
+            f and types and FilterFlags.TYPES != 0 && groupOf(id) and groups != 0
+        }
+
+    private fun groupOf(id: Int): Int = if (id in trackersFrom until trackersUntil) FilterGroups.TRACKERS else FilterGroups.ADS
 
     /** The first filter of the [table] that [accept]s (its id and flags) and matches the prepared request */
     private inline fun findWhere(s: Scratch, table: IndexTable, accept: (Int, Int) -> Boolean): Int {
@@ -505,7 +519,7 @@ class FilterEngine internal constructor(
         sections[EngineFile.DOMAIN_HASHES] = domainHashes
         sections[EngineFile.REGEX_IDS] = regexIds
         sections[EngineFile.REGEX_LITERALS] = regexLiterals
-        sections[EngineFile.INFO] = intArrayOf(pageBlockingFilters)
+        sections[EngineFile.INFO] = intArrayOf(pageBlockingFilters, trackersFrom, trackersUntil)
         cosmetics.arrays().forEachIndexed { i, array -> sections[EngineFile.cosmeticSection(i)] = array }
         for (t in tables.indices) {
             tables[t].arrays().forEachIndexed { i, array -> sections[EngineFile.tableSection(t, i)] = array }
@@ -537,6 +551,7 @@ class FilterEngine internal constructor(
                 val tables = Array(Tables.COUNT) { t ->
                     IndexTable.of((0 until EngineFile.TABLE_ARRAYS).map { s.getValue(EngineFile.tableSection(t, it)) })
                 }
+                val info = s.getValue(EngineFile.INFO) as IntArray
                 val engine = FilterEngine(
                     flags = s.getValue(EngineFile.FLAGS) as IntArray,
                     patternOffsets = s.getValue(EngineFile.PATTERN_OFFSETS) as IntArray,
@@ -547,7 +562,8 @@ class FilterEngine internal constructor(
                     domainHashes = s.getValue(EngineFile.DOMAIN_HASHES) as LongArray,
                     regexIds = s.getValue(EngineFile.REGEX_IDS) as IntArray,
                     regexLiterals = s.getValue(EngineFile.REGEX_LITERALS) as IntArray,
-                    tables = tables, psl = psl, pageBlockingFilters = (s.getValue(EngineFile.INFO) as IntArray)[0],
+                    tables = tables, psl = psl, pageBlockingFilters = info[0],
+                    trackersFrom = info[1], trackersUntil = info[2],
                     cosmetics = CosmeticIndex.of((0 until CosmeticIndex.ARRAYS).map { s.getValue(EngineFile.cosmeticSection(it)) }),
                     fingerprint = content.fingerprint, createdAt = content.createdAt,
                     texts = null,
@@ -769,3 +785,10 @@ class HidingStyles(val css: String, val generic: Boolean) {
 
 /** An engine file of another format version, damaged or truncated */
 class AdblockFormatException(message: String) : Exception(message)
+
+/** What the filters of a list are against, as bits: a site can turn each off (see [FilterCompiler.addList]) */
+object FilterGroups {
+    const val ADS = 1
+    const val TRACKERS = 2
+    const val ALL = ADS or TRACKERS
+}

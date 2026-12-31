@@ -322,6 +322,8 @@ class PhoneShell(private val host: BrowserShell.Host) : BrowserShell {
     private val siteSettingsCallback = object : SiteSettingsView.Callback {
         override fun toggleAdBlock() = host.toggleSiteAdBlock()
 
+        override fun toggleTrackers() = host.toggleSiteTrackers()
+
         override fun choosePopupBlockLevel() = host.choosePopupBlockLevel()
 
         override fun chooseSiteView() = host.chooseSiteView()

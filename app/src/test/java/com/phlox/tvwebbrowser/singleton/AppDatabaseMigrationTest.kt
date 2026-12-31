@@ -122,7 +122,7 @@ class AppDatabaseMigrationTest {
         assertEquals(1, runBlocking { db.historyDao().count() })
 
         val sqlDb = db.openHelper.readableDatabase
-        assertEquals(32, sqlDb.version)
+        assertEquals(33, sqlDb.version)
         sqlDb.query("PRAGMA table_info(tabs)").use { cursor ->
             val nameIndex = cursor.getColumnIndex("name")
             val columns = ArrayList<String>()
@@ -497,5 +497,20 @@ class AppDatabaseMigrationTest {
         assertEquals(listOf(HostsDao.AllowedSite("site.com", 1000L, Long.MAX_VALUE)), runBlocking { dao.allowedSites() })
         runBlocking { dao.setAllowed("site.com", null, null) }
         assertEquals(emptyList<HostsDao.AllowedSite>(), runBlocking { dao.allowedSites() })
+    }
+
+    @Test
+    fun migrate32To33GivesTrackersTheSettingOfTheAds() {
+        createDatabase(32) { db ->
+            for ((id, adblock) in listOf(1L to 0, 2L to null)) db.insert("hosts", null, ContentValues().apply {
+                put("id", id)
+                put("host_name", "site$id.com")
+                put("adblock", adblock)
+            })
+        }
+
+        val dao = openMigrated().hostsDao()
+        assertEquals(listOf(HostsDao.TrackersSetting("site1.com", false)), runBlocking { dao.trackersSettings() })
+        assertNull(runBlocking { dao.findByHostName("site2.com") }!!.trackers)
     }
 }

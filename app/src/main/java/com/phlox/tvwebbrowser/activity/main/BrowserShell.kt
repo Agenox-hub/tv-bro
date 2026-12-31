@@ -195,6 +195,8 @@ interface BrowserShell {
         fun switchProfile()
         /** Turns ad blocking of the current site on or off; the page reloads */
         fun toggleSiteAdBlock()
+        /** Turns the blocking of trackers of the site on or off; the page reloads */
+        fun toggleSiteTrackers()
         /** Lets the user choose the popup blocking level of the current site */
         fun choosePopupBlockLevel()
         /** Lets the user choose the site view (desktop or mobile) of the current site; the page reloads */
