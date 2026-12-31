@@ -282,6 +282,8 @@
     <string name="trackers_caption">Estadísticas y seguimiento</string>
     <!-- Settings, About: technical lines about the last videos -->
     <string name="settings_video_log">Últimos vídeos (diagnóstico)</string>
+    <string name="settings_video_log_summary">Qué hizo el reproductor con los vídeos desde que se abrió la app</string>
+    <string name="settings_video_log_empty">Ningún vídeo ha empezado desde que se abrió la app. Una página que pide desactivar el bloqueador no llega a iniciar su vídeo: desactiva «Bloqueo de anuncios» en el panel del sitio.</string>
     <string name="popups">Ventanas emergentes</string>
     <string name="state_on">Activado</string>
     <string name="state_off">Desactivado</string>

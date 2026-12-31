@@ -206,7 +206,9 @@
     <string name="trackers">Trackers</string>
     <string name="trackers_caption">Statistics and profiling scripts</string>
     <!-- Settings, About: technical lines about the last videos -->
-    <string name="settings_video_log">Last videos</string>
+    <string name="settings_video_log">Last videos (diagnostics)</string>
+    <string name="settings_video_log_summary">What the player did with the videos since the app started</string>
+    <string name="settings_video_log_empty">No video has started since the app was opened. A page that asks to turn off the ad blocker does not start its video: turn off Ad blocking in the panel of the site.</string>
     <string name="popups">Pop-ups</string>
     <string name="state_on">On</string>
     <string name="state_off">Off</string>

@@ -868,6 +868,8 @@ class SettingsNavigator(
                         render()
                     }
                 }
+                Key.VIDEO_LOG -> host.confirm(string(R.string.settings_video_log),
+                    store.videoLog.ifEmpty { string(R.string.settings_video_log_empty) }, string(R.string.ok)) {}
                 Key.CLEAR_DATA -> host.clearBrowsingData {
                     host.showMessage(R.drawable.ic_check, context.getString(R.string.clear_browsing_data_done))
                 }
@@ -1525,9 +1527,9 @@ class SettingsNavigator(
     private fun aboutSections(): List<Section> {
         val sections = arrayListOf(Section(null, listOf(Row.Info(Key.INFO, string(R.string.web_browser_optimized_for_tvs),
             context.getString(R.string.settings_version_line, store.versionName, store.buildName, store.engineVersion)))))
-        val videoLog = store.videoLog
-        if (videoLog.isNotEmpty()) sections += Section(null,
-            listOf(Row.Info(Key.VIDEO_LOG, string(R.string.settings_video_log), videoLog)))
+        //always there, also with nothing to tell: the user is asked to look for it
+        sections += Section(null, listOf(Row.Action(Key.VIDEO_LOG, string(R.string.settings_video_log),
+            string(R.string.settings_video_log_summary), string(R.string.show))))
         if (store.builtInUpdates) {
             val rows = ArrayList<Row>()
             val updates = updates

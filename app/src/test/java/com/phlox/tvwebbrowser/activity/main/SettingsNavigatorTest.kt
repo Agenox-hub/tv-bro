@@ -797,6 +797,15 @@ class SettingsNavigatorTest {
     }
 
     @Test
+    fun theLogOfVideosIsAlwaysOffered() {
+        val navigator = navigator(tvUi = true)
+        navigator.show(Category.ABOUT)
+        assertEquals("", store.videoLog)
+        navigator.act(row<Row.Action>(Key.VIDEO_LOG))
+        assertEquals("confirm", log.last())
+    }
+
+    @Test
     fun linksOpenTheirPages() {
         val navigator = navigator(tvUi = false)
         navigator.show(Category.ABOUT)
